@@ -1,7 +1,7 @@
 # CookShare データベース設計
 
 - 作成日: 2026-12-09
-- 版: 1.2
+- 版: 1.3
 - 関連: [要件定義書](requirements.md)、[技術スタック](tech-stack.md)(Supabase/PostgreSQL)
 
 [requirements.md](requirements.md) の「7. データ要件」の詳細版。[技術スタック](tech-stack.md)でSupabase Authを採用するため、認証情報はSupabase管理の`auth.users`に委ね、アプリ側の`profiles`テーブルで紐づける構成とする。
@@ -41,6 +41,7 @@ erDiagram
         string title
         timestamp posted_at
         int cooking_time
+        int calorie
         string image_url
         text reason
         timestamp created_at
@@ -116,6 +117,7 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 | title | varchar(100) | NOT NULL | タイトル |
 | posted_at | date | NOT NULL, DEFAULT now() | 投稿日(カレンダー表示に使用。同一日に複数件可) |
 | cooking_time | int | NULL | 調理時間(分) |
+| calorie | int | NULL | 1食あたりのカロリー(kcal)。気分診断検索(F-009)のダイエット(カロリー制限)の絞り込みと、レシピ詳細(S-002)の常時表示に使用 |
 | image_url | varchar | NULL | 画像URL(Supabase Storage、5MB以下) |
 | reason | text | NULL | この料理を選んだ理由 |
 | created_at | timestamp | NOT NULL, DEFAULT now() | 作成日時 |

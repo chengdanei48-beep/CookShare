@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CookShare - 他ユーザーのレシピカレンダー</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="topbar">
+  <h1>🍳 CookShare</h1>
+  <div class="user-info">
+    <span id="current-user-name"></span>
+    <a href="mypage.html">マイページ</a>
+  </div>
+</div>
+
+<main>
+  <div class="card">
+    <h2 id="page-title">他ユーザーのレシピカレンダー(S-006)</h2>
+    <p class="notice">
+      閲覧専用です。編集・写真投稿はできません。マークのある日をクリックするとレシピを閲覧できます(いいねが可能です)。
+      検索機能はこの画面にはありません。
+    </p>
+    <div id="calendar"></div>
+  </div>
+
+  <div class="card">
+    <h2>登録済みユーザー</h2>
+    <div class="user-list" id="other-users"></div>
+  </div>
+
+  <div class="card">
+    <p><a href="mypage.html" class="btn secondary">← マイページへ戻る</a></p>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+  Store.initIfNeeded();
+  const currentUserId = Store.getCurrentUserId();
+  if (!currentUserId) {
+    location.href = "index.html";
+  }
+  document.getElementById("current-user-name").textContent = Store.getUser(currentUserId).nickname;
+
+  const params = new URLSearchParams(location.search);
+  const targetUserId = params.get("user");
+  const targetUser = Store.getUser(targetUserId);
+
+  if (!targetUser) {
+    document.getElementById("page-title").textContent = "ユーザーが見つかりません";
+  } else {
+    document.getElementById("page-title").textContent = `${targetUser.nickname} のレシピカレンダー(閲覧専用)`;
+
+    const targetRecipes = Store.getRecipesByUser(targetUserId);
+    createCalendar(document.getElementById("calendar"), {
+      year: 2026,
+      month: 11,
+      getRecipesForDate: (ds) => targetRecipes.filter((r) => r.postedAt === ds),
+      isViewed: (recipeId) => Store.isViewed(currentUserId, recipeId),
+      onDayClick: (ds, recipes) => {
+        if (recipes.length === 1) {
+          location.href = `recipe-detail.html?id=${recipes[0].id}&from=other`;
+        } else {
+          const list = recipes.map((r, i) => `${i + 1}: ${r.title}`).join("\n");
+          const choice = prompt(`${ds} には複数のレシピがあります。番号を選んでください。\n${list}`, "1");
+          const idx = parseInt(choice, 10) - 1;
+          if (recipes[idx]) {
+            location.href = `recipe-detail.html?id=${recipes[idx].id}&from=other`;
+          }
+        }
+      }
+    });
+  }
+
+  const otherUsersEl = document.getElementById("other-users");
+  Store.getUsers()
+    .filter((u) => u.id !== currentUserId)
+    .forEach((u) => {
+      const chip = document.createElement("a");
+      chip.className = "user-chip";
+      chip.href = `user-calendar.html?user=${u.id}`;
+      chip.textContent = `👤 ${u.nickname}`;
+      if (u.id === targetUserId) chip.style.fontWeight = "bold";
+      otherUsersEl.appendChild(chip);
+    });
+</script>
+</body>
+</html>

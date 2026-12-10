@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CookShare - レシピ詳細</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="topbar">
+  <h1>🍳 CookShare</h1>
+  <div class="user-info">
+    <span id="current-user-name"></span>
+    <a href="mypage.html">マイページ</a>
+  </div>
+</div>
+
+<main id="main-content">
+  <p class="notice">読み込み中...</p>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script>
+  Store.initIfNeeded();
+  const currentUserId = Store.getCurrentUserId();
+  if (!currentUserId) {
+    location.href = "index.html";
+  }
+  document.getElementById("current-user-name").textContent = Store.getUser(currentUserId).nickname;
+
+  const params = new URLSearchParams(location.search);
+  const recipeId = params.get("id");
+  const from = params.get("from") || "own"; // own: 自分のレシピ経由 / other: 他ユーザーのカレンダー経由
+  const recipe = Store.getRecipe(recipeId);
+  const main = document.getElementById("main-content");
+
+  if (!recipe) {
+    main.innerHTML = '<div class="card"><p class="notice">レシピが見つかりません。</p><a href="mypage.html" class="btn secondary">マイページへ戻る</a></div>';
+  } else {
+    // 閲覧済みとして記録(カレンダーのマーク色変化のための状態)
+    Store.markViewed(currentUserId, recipe.id);
+
+    const author = Store.getUser(recipe.userId);
+    const isOwner = recipe.userId === currentUserId;
+    const showLike = !isOwner; // 自分のレシピにはいいねボタンを表示しない
+
+    render();
+
+    function render() {
+      const comments = Store.getCommentsByRecipe(recipe.id);
+      const favorited = Store.isFavorite(currentUserId, recipe.id);
+      const liked = Store.isLiked(currentUserId, recipe.id);
+      const likeCount = Store.getLikeCount(recipe.id);
+
+      main.innerHTML = `
+        <div class="card">
+          <div class="recipe-photo">${recipe.emoji}</div>
+          <h2>${recipe.title}</h2>
+          <p>投稿者: ${author.nickname} / 投稿日: ${recipe.postedAt} / 調理時間: ${recipe.cookingTime}分 / カロリー: ${recipe.calorie != null ? recipe.calorie + "kcal" : "-"}</p>
+          <div class="tag-row">${(recipe.tags || []).map((t) => `<span class="tag">${t}</span>`).join("")}</div>
+          <p>${recipe.reason || ""}</p>
+
+          <div class="actions-row">
+            <button class="btn secondary small" id="fav-btn">${favorited ? "★ お気に入り済み" : "☆ お気に入りに追加"}</button>
+            ${
+              showLike
+                ? `<button class="btn secondary small" id="like-btn">${liked ? "❤️ いいね済み" : "🤍 いいね"}</button><span class="like-count" id="like-count">いいね ${likeCount}件</span>`
+                : ""
+            }
+            ${isOwner ? `<a href="recipe-form.html?id=${recipe.id}" class="btn small">編集する</a>` : ""}
+            ${isOwner ? `<button class="btn danger small" id="delete-btn">削除する</button>` : ""}
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>材料</h2>
+          <ul>${recipe.ingredients.map((i) => `<li>${i.name}: ${i.amount}</li>`).join("")}</ul>
+        </div>
+
+        <div class="card">
+          <h2>手順</h2>
+          <ol>${recipe.steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+        </div>
+
+        <div class="card">
+          <h2>評価・コメント</h2>
+          <p class="notice">評価・コメントは、投稿者本人・他ユーザーのどちらでも行えます。</p>
+          <label for="rating-select">評価</label>
+          <select id="rating-select">
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+          </select>
+          <label for="comment-input">コメント(1〜280文字)</label>
+          <textarea id="comment-input" rows="3" maxlength="280" placeholder="感想を入力してください"></textarea>
+          <div class="char-count"><span id="char-count">0</span> / 280文字</div>
+          <p><button class="btn small" id="comment-submit">投稿する</button></p>
+
+          <div id="comment-list">
+            ${
+              comments.length === 0
+                ? '<p class="notice">まだコメントがありません。</p>'
+                : comments
+                    .map((c) => {
+                      const commenter = Store.getUser(c.userId);
+                      return `<div class="comment">
+                        <div class="stars">${"★".repeat(c.rating)}${"☆".repeat(5 - c.rating)}</div>
+                        <div>${escapeHtml(c.content)}</div>
+                        <div class="meta">${commenter ? commenter.nickname : "不明なユーザー"} / ${new Date(c.createdAt).toLocaleString("ja-JP")}</div>
+                      </div>`;
+                    })
+                    .join("")
+            }
+          </div>
+        </div>
+
+        <div class="card">
+          <a href="${from === "other" ? "javascript:history.back()" : "mypage.html"}" class="btn secondary">← 戻る</a>
+        </div>
+      `;
+
+      document.getElementById("fav-btn").addEventListener("click", () => {
+        Store.toggleFavorite(currentUserId, recipe.id);
+        render();
+      });
+
+      if (showLike) {
+        document.getElementById("like-btn").addEventListener("click", () => {
+          Store.toggleLike(currentUserId, recipe.id);
+          render();
+        });
+      }
+
+      if (isOwner) {
+        document.getElementById("delete-btn").addEventListener("click", () => {
+          if (confirm("このレシピを削除しますか?")) {
+            Store.deleteRecipe(recipe.id);
+            location.href = "mypage.html";
+          }
+        });
+      }
+
+      const commentInput = document.getElementById("comment-input");
+      const charCount = document.getElementById("char-count");
+      commentInput.addEventListener("input", () => {
+        charCount.textContent = commentInput.value.length;
+      });
+
+      document.getElementById("comment-submit").addEventListener("click", () => {
+        const content = commentInput.value.trim();
+        if (!content) {
+          alert("コメントを入力してください。");
+          return;
+        }
+        if (content.length > 280) {
+          alert("コメントは280文字以内で入力してください。");
+          return;
+        }
+        Store.addComment({
+          recipeId: recipe.id,
+          userId: currentUserId,
+          content,
+          rating: parseInt(document.getElementById("rating-select").value, 10),
+          createdAt: new Date().toISOString()
+        });
+        render();
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

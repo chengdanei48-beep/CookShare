@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CookShare - ログイン</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<main>
+  <div class="login-box card">
+    <h1>CookShare</h1>
+    <p class="notice">
+      これは要件定義書・機能要件に基づく静的プロトタイプです。DBには接続せず、ブラウザのlocalStorageのみでデータを保持します。
+      パスワードの検証は行いません(見た目のみ)。ログインするユーザーを選んでください。
+    </p>
+
+    <label for="user-select">ログインするユーザー</label>
+    <select id="user-select"></select>
+
+    <label for="email">メールアドレス(見た目のみ)</label>
+    <input type="email" id="email" placeholder="user@example.com" value="demo@example.com" />
+
+    <label for="password">パスワード(見た目のみ)</label>
+    <input type="password" id="password" placeholder="••••••••" value="dummy" />
+
+    <p style="margin-top:20px; text-align:center;">
+      <button class="btn" id="login-btn">ログイン</button>
+    </p>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script>
+  Store.initIfNeeded();
+
+  const select = document.getElementById("user-select");
+  Store.getUsers().forEach((u) => {
+    const opt = document.createElement("option");
+    opt.value = u.id;
+    opt.textContent = u.nickname;
+    select.appendChild(opt);
+  });
+
+  document.getElementById("login-btn").addEventListener("click", () => {
+    Store.setCurrentUserId(select.value);
+    location.href = "mypage.html";
+  });
+
+  // すでにログイン済みなら直接マイページへ
+  if (Store.getCurrentUserId()) {
+    location.href = "mypage.html";
+  }
+</script>
+</body>
+</html>

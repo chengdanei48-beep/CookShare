@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CookShare - マイページ</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="topbar">
+  <h1>🍳 CookShare</h1>
+  <div class="user-info">
+    <span id="current-user-name"></span>
+    <a href="#" id="logout-link">ログアウト</a>
+  </div>
+</div>
+
+<main>
+  <div class="card">
+    <h2>カレンダー(S-004 マイページ)</h2>
+    <p class="notice">
+      あなたがレシピを投稿した日にマークが付きます。マークのある日をクリックするとその日のレシピを表示します。
+      一度閲覧した日はマークの色が変わります(閲覧済み状態はlocalStorageに保存し、再読み込みしても引き継がれます)。
+    </p>
+    <div id="calendar"></div>
+  </div>
+
+  <div class="card">
+    <h2>レシピ検索</h2>
+    <label for="search-input">キーワード(タイトル・材料・タグ)</label>
+    <input type="text" id="search-input" placeholder="例: 鮭、和食、肉" />
+    <div id="search-results" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>登録済みユーザー</h2>
+    <p class="notice">ユーザーを選ぶと、そのユーザーのレシピカレンダーを閲覧専用で見ることができます(S-006)。</p>
+    <div class="user-list" id="other-users"></div>
+  </div>
+
+  <div class="card">
+    <h2>その他</h2>
+    <p><a href="favorites.html">★ お気に入り一覧を見る</a></p>
+    <p><a href="mood-search.html">🔍 気分診断検索(今日の料理を決める)</a></p>
+    <p><a href="recipe-form.html" class="btn">＋ 新しいレシピを投稿する</a></p>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+  Store.initIfNeeded();
+  const currentUserId = Store.getCurrentUserId();
+  if (!currentUserId) {
+    location.href = "index.html";
+  }
+  const currentUser = Store.getUser(currentUserId);
+  document.getElementById("current-user-name").textContent = currentUser.nickname;
+  document.getElementById("logout-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    Store.logout();
+    location.href = "index.html";
+  });
+
+  // --- カレンダー ---
+  const myRecipes = Store.getRecipesByUser(currentUserId);
+  createCalendar(document.getElementById("calendar"), {
+    year: 2026,
+    month: 11, // 2026年12月(0始まり)
+    getRecipesForDate: (ds) => myRecipes.filter((r) => r.postedAt === ds),
+    isViewed: (recipeId) => Store.isViewed(currentUserId, recipeId),
+    onDayClick: (ds, recipes) => {
+      if (recipes.length === 1) {
+        location.href = `recipe-detail.html?id=${recipes[0].id}&from=own`;
+      } else {
+        const list = recipes.map((r, i) => `${i + 1}: ${r.title}`).join("\n");
+        const choice = prompt(`${ds} には複数のレシピがあります。番号を選んでください。\n${list}`, "1");
+        const idx = parseInt(choice, 10) - 1;
+        if (recipes[idx]) {
+          location.href = `recipe-detail.html?id=${recipes[idx].id}&from=own`;
+        }
+      }
+    }
+  });
+
+  // --- 検索 ---
+  function runSearch(keyword) {
+    const resultsEl = document.getElementById("search-results");
+    resultsEl.innerHTML = "";
+    if (!keyword.trim()) return;
+    const kw = keyword.trim().toLowerCase();
+    const all = Store.getRecipes();
+    const matched = all.filter((r) => {
+      const inTitle = r.title.toLowerCase().includes(kw);
+      const inIngredients = r.ingredients.some((ing) => ing.name.toLowerCase().includes(kw));
+      const inTags = (r.tags || []).some((t) => t.toLowerCase().includes(kw));
+      return inTitle || inIngredients || inTags;
+    });
+    if (matched.length === 0) {
+      resultsEl.innerHTML = '<p class="notice">該当するレシピがありません。</p>';
+      return;
+    }
+    matched.forEach((r) => {
+      const author = Store.getUser(r.userId);
+      const div = document.createElement("div");
+      div.className = "search-result";
+      div.innerHTML = `<a href="recipe-detail.html?id=${r.id}&from=${r.userId === currentUserId ? "own" : "other"}">${r.emoji} ${r.title}</a>
+        <span class="tag">${author.nickname}</span> <span class="tag">${r.postedAt}</span>`;
+      resultsEl.appendChild(div);
+    });
+  }
+  document.getElementById("search-input").addEventListener("input", (e) => runSearch(e.target.value));
+
+  // --- 他ユーザー一覧 ---
+  const otherUsersEl = document.getElementById("other-users");
+  Store.getUsers()
+    .filter((u) => u.id !== currentUserId)
+    .forEach((u) => {
+      const chip = document.createElement("a");
+      chip.className = "user-chip";
+      chip.href = `user-calendar.html?user=${u.id}`;
+      chip.textContent = `👤 ${u.nickname}`;
+      otherUsersEl.appendChild(chip);
+    });
+</script>
+</body>
+</html>
