@@ -1,0 +1,129 @@
+# CookShare
+
+家族・友人の少人数グループで、作った料理のレシピを記録・共有するWebアプリです。学習目的で、要件定義から設計・実装まで一通り作ります。レシピを投稿(画像・材料・手順・調理時間つき)し、グループ内で閲覧・コメント・評価・お気に入り登録ができます。食べたいものが決まらないときは、気分診断型のチェック式質問に答えると、自分の過去のレシピと外部レシピAPIの候補から3件を提案してくれます。
+
+- 全体公開はせず、**登録済みの少数グループ内限定**で利用します(SNSのような全体公開のタイムラインは持ちません)。
+- フォロー・タイムライン機能は対象外です(詳細は [要件定義書](docs/requirements.md) 2.2節)。
+- 現在は**要件定義フェーズ**です。実装コードはまだ存在しません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
+
+## 主な機能
+
+| 区分 | 内容 | 優先度 |
+|---|---|---|
+| ユーザー登録・ログイン | メールアドレス/パスワードによる登録・ログイン(Supabase Auth) | Must |
+| レシピ投稿 | タイトル・材料・手順・調理時間・画像・この料理を選んだ理由を投稿 | Must |
+| レシピ閲覧・詳細表示 | カレンダー形式の一覧から日付をクリックして詳細表示 | Must |
+| レシピ検索・絞り込み | キーワード・材料・タグで検索 | Should |
+| お気に入り・保存 | レシピをお気に入り登録し、マイページで一覧確認 | Should |
+| コメント・評価 | 星1〜5の評価とコメント投稿 | Could |
+| 気分診断型レシピ検索 | 「前回登録した料理」「モリモリ食べたい」等のチェック式質問から、自分の登録済みレシピを最優先に、外部API(楽天レシピAPI)の候補を含めて3件をタイトルで提示。クリックで詳細表示 | Should |
+
+機能の詳細(ユースケース)は [機能要件](docs/features.md)、画面は [画面設計](docs/screens.md) を参照してください。
+
+**対象外**: フォロー・タイムライン機能、通報・管理機能の詳細設計(詳細は要件定義書2.2節・5章)。
+
+## 技術スタック
+
+無料枠で完結し、1人開発でも運用しやすい構成を選定しています。バージョンと選定理由・組み合わせ上の整合性チェックは [技術スタック](docs/tech-stack.md) を参照してください。
+
+| 区分 | 技術 |
+|---|---|
+| フロントエンド | Next.js(React + TypeScript) |
+| バックエンド | Next.js API Routes + Supabase |
+| データベース | Supabase(PostgreSQL) |
+| 認証 | Supabase Auth |
+| 画像ストレージ | Supabase Storage |
+| ホスティング | Vercel(フロントエンド/APIルート)+ Supabase(DB/Auth/Storage) |
+| 外部API | 楽天レシピAPI(楽天ウェブサービス) |
+| テスト | Vitest + React Testing Library(単体)、Playwright(E2E) |
+
+## ディレクトリ構成
+
+現在は `docs/` と開発ルールのみです(実装はこれから)。
+
+```
+CookShare/
+├─ docs/
+│  ├─ requirements.md    … 要件定義書(背景・スコープ・非機能要件・制約・リスク・変更履歴。ハブドキュメント)
+│  ├─ features.md         … 機能要件(F-001〜F-009をユースケース形式で記述)
+│  ├─ screens.md           … 画面設計(画面一覧・画面遷移図)
+│  ├─ database.md          … データベース設計(ER図・テーブル定義)
+│  └─ tech-stack.md        … 技術スタック(バージョン・選定理由・整合性チェック結果)
+├─ .claude/                … Claude Code の設定とスキル(quality-review)
+├─ CLAUDE.md               … 開発ルール(Claude Code 向け)
+└─ (予定) frontend/ or app/ … Next.jsアプリ本体
+```
+
+## ドキュメント
+
+| ファイル | 内容 |
+|---|---|
+| [docs/requirements.md](docs/requirements.md) | 要件定義書(背景・目的・スコープ・ペルソナ・非機能要件・制約・リスク・マイルストーン・変更履歴。各詳細ドキュメントへのハブ) |
+| [docs/features.md](docs/features.md) | 機能要件(F-001〜F-009のユースケース: アクター・事前条件・基本フロー・事後条件) |
+| [docs/screens.md](docs/screens.md) | 画面一覧(S-001〜S-005)・画面遷移図(Mermaid) |
+| [docs/database.md](docs/database.md) | ER図・テーブル定義(auth.users / profiles / recipes / ingredients / steps / comments / favorites) |
+| [docs/tech-stack.md](docs/tech-stack.md) | 技術スタックのバージョン・選定理由・組み合わせの整合性チェック結果 |
+| [CLAUDE.md](CLAUDE.md) | 開発フロー・ポート規約などの開発ルール |
+
+## 画面
+
+| ID | 画面名 | 概要 |
+|---|---|---|
+| S-001 | トップ | カレンダー形式。投稿日にマーク表示、レシピ検索も可能 |
+| S-002 | レシピ詳細 | 材料・手順・画像・評価・コメントを表示 |
+| S-003 | レシピ投稿 | 新規投稿・編集・削除 |
+| S-004 | マイページ | 自分の投稿一覧・お気に入り一覧 |
+| S-005 | 気分診断検索 | チェック式質問→候補3件のタイトル表示→クリックで詳細 |
+
+画面遷移図は [docs/screens.md](docs/screens.md) を参照してください。
+
+## データ設計
+
+テーブルは `auth.users`(Supabase管理)/ `profiles` / `recipes` / `ingredients` / `steps` / `comments` / `favorites` の7つです。認証情報はSupabase Authに委ね、アプリ側では `profiles` でニックネーム等を管理します。詳細は [データベース設計](docs/database.md) を参照してください。
+
+## セットアップ・起動(実装後)
+
+> 現在は要件定義フェーズのため、以下はこれから実装する際の手順です。
+
+```powershell
+# Next.jsプロジェクト作成後
+npm install
+Copy-Item .env.example .env.local   # SupabaseのURL/anonキー、楽天レシピAPIのアプリID等を設定
+npm run dev                          # http://localhost:3000
+```
+
+### 環境変数(予定)
+
+| 環境変数 | 意味 |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | SupabaseプロジェクトのURL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabaseの公開(anon)キー |
+| `RAKUTEN_APP_ID` | 楽天レシピAPIのアプリID(サーバー側のみで使用) |
+
+### 既定ポート
+
+動作確認では、次の既定ポートを使います(ポートが競合したら、別ポートに逃げず、使っているプロセスを止めてから起動します。詳細は [CLAUDE.md](CLAUDE.md))。
+
+| 対象 | ポート |
+|---|---|
+| フロントエンド/APIルート(Next.js) | 3000 |
+
+## テスト・Lint(実装後)
+
+```
+npm run lint        # ESLint
+npm run typecheck    # tsc --noEmit
+npm run build        # Next.js ビルド
+npm run test         # Vitest(単体テスト)
+npx playwright test  # E2Eテスト
+```
+
+品質レビューの観点は `.claude/skills/quality-review/SKILL.md`(Claude Code のスキル `quality-review`)にまとめています。
+
+## 開発の進め方
+
+1. 作業前に GitHub Issue を作成する(`gh issue create`)
+2. `種別/issue番号-概要` の専用ブランチを作る(例: `feature/3-mood-search`)
+3. main へ直接 push せず、PR(本文に `Closes #3` など)経由でマージする
+
+詳細は [CLAUDE.md](CLAUDE.md) を参照してください。
