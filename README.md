@@ -4,7 +4,7 @@
 
 - 全体公開はせず、**登録済みの少数グループ内限定**で利用します(SNSのような全体公開のタイムラインは持ちません)。
 - フォロー・タイムライン機能は対象外です(詳細は [要件定義書](docs/requirements.md) 2.2節)。
-- 現在は**要件定義フェーズ**です。本実装(Next.js/Supabase)のコードはまだ存在しません。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用)を作成済みですが、仕様のたたき台であり正ではありません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
+- 要件定義・設計(`docs/`)に基づき、Next.js/Supabaseでの本実装を[実装ロードマップ](docs/roadmap.md)のフェーズに沿って進めています。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用)も作成済みですが、仕様のたたき台であり正ではありません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
 
 ## 主な機能
 
@@ -40,8 +40,6 @@
 
 ## ディレクトリ構成
 
-`docs/`・開発ルール・画面確認用の静的プロトタイプ(`mockup/`)があり、本実装(Next.jsアプリ本体)はこれからです。
-
 ```
 CookShare/
 ├─ docs/
@@ -49,11 +47,17 @@ CookShare/
 │  ├─ features.md         … 機能要件(F-001〜F-010をユースケース形式で記述)
 │  ├─ screens.md           … 画面設計(画面一覧・画面遷移図)
 │  ├─ database.md          … データベース設計(ER図・テーブル定義)
-│  └─ tech-stack.md        … 技術スタック(バージョン・選定理由・整合性チェック結果)
+│  ├─ tech-stack.md        … 技術スタック(バージョン・選定理由・整合性チェック結果)
+│  ├─ roadmap.md           … 本実装のフェーズ計画
+│  └─ api.md               … APIエンドポイント一覧・契約
 ├─ mockup/                 … 画面確認用の静的プロトタイプ(HTML/CSS/JSのみ、DB不使用、仕様の正ではない)
+├─ app/                    … Next.jsアプリ本体(App Router)
+├─ lib/supabase/            … Supabaseクライアント(ブラウザ用/サーバー用)
+├─ supabase/migrations/     … DBスキーマ・RLSのマイグレーションSQL
+├─ tests/                   … Playwright E2Eテスト
+├─ .github/workflows/       … CI(lint/typecheck/build/単体テスト/E2Eテスト)
 ├─ .claude/                … Claude Code の設定とスキル(quality-review)
-├─ CLAUDE.md               … 開発ルール(Claude Code 向け)
-└─ (予定) frontend/ or app/ … Next.jsアプリ本体
+└─ CLAUDE.md               … 開発ルール(Claude Code 向け)
 ```
 
 ## ドキュメント
@@ -65,6 +69,8 @@ CookShare/
 | [docs/screens.md](docs/screens.md) | 画面一覧(S-002〜S-006)・画面遷移図(Mermaid) |
 | [docs/database.md](docs/database.md) | ER図・テーブル定義(auth.users / profiles / recipes / ingredients / steps / comments / favorites / likes / recipe_views) |
 | [docs/tech-stack.md](docs/tech-stack.md) | 技術スタックのバージョン・選定理由・組み合わせの整合性チェック結果 |
+| [docs/roadmap.md](docs/roadmap.md) | 本実装のフェーズ計画・テスト方針・API仕様書作成タイミング・性能テスト・CI方針 |
+| [docs/api.md](docs/api.md) | APIエンドポイント一覧・契約(骨子、各フェーズで詳細を追記) |
 | [CLAUDE.md](CLAUDE.md) | 開発フロー・ポート規約などの開発ルール |
 
 ## 画面
@@ -83,18 +89,19 @@ CookShare/
 
 テーブルは `auth.users`(Supabase管理)/ `profiles` / `recipes` / `ingredients` / `steps` / `comments` / `favorites` / `likes` / `recipe_views` です。認証情報はSupabase Authに委ね、アプリ側では `profiles` でニックネーム等を管理します。詳細は [データベース設計](docs/database.md) を参照してください。
 
-## セットアップ・起動(実装後)
-
-> 現在は要件定義フェーズのため、以下はこれから実装する際の手順です。
+## セットアップ・起動
 
 ```powershell
-# Next.jsプロジェクト作成後
 npm install
 Copy-Item .env.example .env.local   # SupabaseのURL/anonキー、楽天レシピAPIのアプリID等を設定
 npm run dev                          # http://localhost:3000
 ```
 
-### 環境変数(予定)
+### Supabaseマイグレーションの適用
+
+`supabase/migrations/`配下のSQLを、SupabaseダッシュボードのSQL Editorで上から順に実行する(または[Supabase CLI](https://supabase.com/docs/guides/cli)の`supabase db push`でリンクして適用)。テーブル定義・RLSポリシーの詳細は[データベース設計](docs/database.md)を参照。
+
+### 環境変数
 
 | 環境変数 | 意味 |
 |---|---|
@@ -110,7 +117,7 @@ npm run dev                          # http://localhost:3000
 |---|---|
 | フロントエンド/APIルート(Next.js) | 3000 |
 
-## テスト・Lint(実装後)
+## テスト・Lint
 
 ```
 npm run lint        # ESLint

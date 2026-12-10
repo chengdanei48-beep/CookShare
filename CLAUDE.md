@@ -6,7 +6,7 @@
 
 家族・友人の少人数グループでレシピを共有するWebアプリ「CookShare」(学習用)。レシピの投稿・閲覧・検索・コメント・お気に入りに加え、気分診断型のチェック式質問から外部レシピAPIで候補を検索する機能(F-009)を持つ。全体公開はせず、登録済みの少数グループ内限定で利用する。仕様の正は `docs/`(要件定義書 `docs/requirements.md`、機能要件 `docs/features.md`、画面設計 `docs/screens.md`、データベース設計 `docs/database.md`、技術スタック `docs/tech-stack.md`)。実装が docs と食い違う場合は docs を正として直す(docs に無い実在機能は docs へ追記)。
 
-現在は要件定義フェーズで、本実装(Next.js/Supabase)のコードはまだ存在しない。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用、localStorageで代替)を作成済みだが、これは仕様のたたき台であり正ではない。本実装は`mockup/`を直接引き継がず、`docs/`の仕様に基づいてNext.js/Supabaseで作り直す。
+要件定義・設計(`docs/`)に基づき、本実装(Next.js/Supabase)を[実装ロードマップ](docs/roadmap.md)のフェーズに沿って進めている。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用、localStorageで代替)を作成済みだが、これは仕様のたたき台であり正ではなく、本実装は`mockup/`を直接引き継がない。
 
 ## 技術スタック
 
