@@ -6,10 +6,16 @@
 # Next.js
 .next/
 out/
+next-env.d.ts
+*.tsbuildinfo
 
 # Build / dependencies
 node_modules/
 dist/
+/coverage
+
+# Vercel
+.vercel
 
 # Supabase CLI
 .supabase/
@@ -22,6 +28,9 @@ Thumbs.db
 *.log
 
 # E2Eテスト(Playwright)
-playwright-report/
-test-results/
+/playwright-report/
+/blob-report/
+/test-results/
+/playwright/.cache/
+/playwright/.auth/
 .cache/
