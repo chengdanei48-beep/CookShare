@@ -1,7 +1,7 @@
 # CookShare 要件定義書
 
 - 作成日: 2026-12-08
-- 版: 1.1(ドラフト)
+- 版: 1.2(ドラフト)
 - 作成者: mouchi
 
 ## 1. 背景・目的
@@ -132,7 +132,7 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | MVP | F-001〜F-003 | 2026-12-25頃 |
 | v1.0 | Should 機能 | 2027-01-10 |
 
-本実装(Next.js/Supabase)のフェーズ分割・テスト方針・API仕様書作成タイミング・性能テスト・CIの詳細は [実装ロードマップ](roadmap.md) を参照。
+本実装(Next.js/Supabase)のフェーズ分割・テスト方針・API仕様書作成タイミング・性能テスト・CIの詳細は [実装ロードマップ](roadmap.md) を参照。エンドポイント一覧・契約は [API仕様書](api.md) を参照。
 
 ## 13. 変更履歴
 
@@ -149,3 +149,4 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 0.9 | 2026-12-10 | マイページ起点のユースケース変更に対する技術スタックの対応可否を確認。既存の技術選定(Next.js/Supabase/Vercel/Vitest・Playwright/楽天レシピAPI)で対応可能と判断し、新たに必要となるRow Level Security(RLS)のポリシー方針をdatabase.mdに追記 | mouchi |
 | 1.0 | 2026-12-10 | 気分診断検索(F-009/S-005)にカロリー上限値の数値入力による絞り込みと、候補の「他の候補」ページングを追加。レシピにカロリー(kcal)項目を追加し、レシピ詳細(S-002/F-003)で常時表示するよう変更 | mouchi |
 | 1.1 | 2026-12-10 | プロトタイプ確認後、本実装(Next.js/Supabase)のフェーズ計画を[実装ロードマップ](roadmap.md)として追加(12章にリンク) | mouchi |
+| 1.2 | 2026-12-10 | Phase 1(DBスキーマ・RLS)でAPI仕様書の骨子[docs/api.md](api.md)を追加し、12章からリンク | mouchi |

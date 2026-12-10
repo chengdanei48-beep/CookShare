@@ -1,12 +1,13 @@
 # CookShare データベース設計
 
 - 作成日: 2026-12-09
-- 版: 1.3
+- 版: 1.4
 - 関連: [要件定義書](requirements.md)、[技術スタック](tech-stack.md)(Supabase/PostgreSQL)
 
 [requirements.md](requirements.md) の「7. データ要件」の詳細版。[技術スタック](tech-stack.md)でSupabase Authを採用するため、認証情報はSupabase管理の`auth.users`に委ね、アプリ側の`profiles`テーブルで紐づける構成とする。
 
 > **変更(v1.1)**: いいね機能用の`likes`テーブルと、カレンダーマークの閲覧済み状態を永続化する`recipe_views`テーブルを追加。`comments`に280文字以内の制約を追加([画面設計](screens.md)参照)。
+> **変更(v1.4)**: Phase 1(本実装)でマイグレーション(`supabase/migrations/`)として実体化。頻繁に絞り込む列へのインデックスを追加。
 
 ## ER図
 
@@ -191,6 +192,12 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 | viewed_at | timestamp | NOT NULL, DEFAULT now() | 最終閲覧日時 |
 | | | UNIQUE (user_id, recipe_id) | 同一レシピの閲覧記録は1件に集約(再閲覧時はUPSERTで`viewed_at`を更新) |
 
+## インデックス
+
+- `recipes.user_id`: マイページのカレンダー・検索(F-003/F-004)で頻繁に絞り込むため作成
+- `recipes.posted_at`: カレンダーの月表示(F-003)で頻繁に絞り込むため作成
+- `ingredients.recipe_id` / `steps.recipe_id` / `comments.recipe_id` / `likes.recipe_id`: レシピ詳細表示時の関連データ取得のため作成
+
 ## RLSポリシー方針
 
 [画面設計](screens.md)の権限ルール(評価・コメントは誰でも可、編集・写真投稿・削除は本人のみ、お気に入り・閲覧済み状態は非公開)をSupabaseのRow Level Security(RLS)で実現する方針。
@@ -205,7 +212,16 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 | favorites | 本人のみ(非公開) | 本人のみ |
 | recipe_views | 本人のみ(非公開) | 本人のみ |
 
-いずれのテーブルもRLSを有効化し、上記方針に沿ったポリシーをSQLで定義する(実装時に`supabase/migrations/`等へ記述)。
+いずれのテーブルもRLSを有効化し、上記方針に沿ったポリシーをSQLで定義する(`supabase/migrations/20261210120000_init_schema.sql`)。
+
+### RLSの検証方法
+
+マイグレーション適用直後は、SupabaseダッシュボードのSQL Editorから以下を手動確認する(実装が進み認証・API Routesが揃ったPhase 2以降は、Vitestの結合テストとして自動化する)。
+
+1. 2つのテストユーザーをAuth > Usersで作成する(例: userA, userB)
+2. `set local role authenticated; set local "request.jwt.claims" = '{"sub":"<userAのUUID>"}';` のように`auth.uid()`をなりすまして実行し、userAが自分の`favorites`/`recipe_views`のみ見えること、userBの行は見えないことを確認する
+3. userAとして他人(userB)のレシピへの`UPDATE`/`DELETE`が拒否されることを確認する
+4. userAとして`comments`/`likes`への`INSERT`は成功し、他人の`comments`/`likes`の`DELETE`は拒否されることを確認する
 
 ## 関連ドキュメント
 
