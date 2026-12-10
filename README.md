@@ -4,7 +4,7 @@
 
 - 全体公開はせず、**登録済みの少数グループ内限定**で利用します(SNSのような全体公開のタイムラインは持ちません)。
 - フォロー・タイムライン機能は対象外です(詳細は [要件定義書](docs/requirements.md) 2.2節)。
-- 現在は**要件定義フェーズ**です。実装コードはまだ存在しません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
+- 現在は**要件定義フェーズ**です。本実装(Next.js/Supabase)のコードはまだ存在しません。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用)を作成済みですが、仕様のたたき台であり正ではありません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
 
 ## 主な機能
 
@@ -16,7 +16,8 @@
 | レシピ検索・絞り込み | キーワード・材料・タグで検索 | Should |
 | お気に入り・保存 | レシピをお気に入り登録し、マイページで一覧確認 | Should |
 | コメント・評価 | 星1〜5の評価とコメント投稿 | Could |
-| 気分診断型レシピ検索 | 「前回登録した料理」「モリモリ食べたい」等のチェック式質問から、自分の登録済みレシピを最優先に、外部API(楽天レシピAPI)の候補を含めて3件をタイトルで提示。クリックで詳細表示 | Should |
+| 気分診断型レシピ検索 | 「前回登録した料理」「モリモリ食べたい」「ダイエット(カロリー上限値)」等のチェック式質問から、自分の登録済みレシピを最優先に、外部API(楽天レシピAPI)の候補を含めて3件をタイトルで提示。「他の候補」ボタンで次の3件を表示。クリックで詳細表示 | Should |
+| いいね機能 | 他ユーザーのレシピに「いいね」を付けられる(件数表示、自分のレシピには表示しない) | Should |
 
 機能の詳細(ユースケース)は [機能要件](docs/features.md)、画面は [画面設計](docs/screens.md) を参照してください。
 
@@ -39,16 +40,17 @@
 
 ## ディレクトリ構成
 
-現在は `docs/` と開発ルールのみです(実装はこれから)。
+`docs/`・開発ルール・画面確認用の静的プロトタイプ(`mockup/`)があり、本実装(Next.jsアプリ本体)はこれからです。
 
 ```
 CookShare/
 ├─ docs/
 │  ├─ requirements.md    … 要件定義書(背景・スコープ・非機能要件・制約・リスク・変更履歴。ハブドキュメント)
-│  ├─ features.md         … 機能要件(F-001〜F-009をユースケース形式で記述)
+│  ├─ features.md         … 機能要件(F-001〜F-010をユースケース形式で記述)
 │  ├─ screens.md           … 画面設計(画面一覧・画面遷移図)
 │  ├─ database.md          … データベース設計(ER図・テーブル定義)
 │  └─ tech-stack.md        … 技術スタック(バージョン・選定理由・整合性チェック結果)
+├─ mockup/                 … 画面確認用の静的プロトタイプ(HTML/CSS/JSのみ、DB不使用、仕様の正ではない)
 ├─ .claude/                … Claude Code の設定とスキル(quality-review)
 ├─ CLAUDE.md               … 開発ルール(Claude Code 向け)
 └─ (予定) frontend/ or app/ … Next.jsアプリ本体
@@ -59,9 +61,9 @@ CookShare/
 | ファイル | 内容 |
 |---|---|
 | [docs/requirements.md](docs/requirements.md) | 要件定義書(背景・目的・スコープ・ペルソナ・非機能要件・制約・リスク・マイルストーン・変更履歴。各詳細ドキュメントへのハブ) |
-| [docs/features.md](docs/features.md) | 機能要件(F-001〜F-009のユースケース: アクター・事前条件・基本フロー・事後条件) |
-| [docs/screens.md](docs/screens.md) | 画面一覧(S-001〜S-005)・画面遷移図(Mermaid) |
-| [docs/database.md](docs/database.md) | ER図・テーブル定義(auth.users / profiles / recipes / ingredients / steps / comments / favorites) |
+| [docs/features.md](docs/features.md) | 機能要件(F-001〜F-010のユースケース: アクター・事前条件・基本フロー・事後条件) |
+| [docs/screens.md](docs/screens.md) | 画面一覧(S-002〜S-006)・画面遷移図(Mermaid) |
+| [docs/database.md](docs/database.md) | ER図・テーブル定義(auth.users / profiles / recipes / ingredients / steps / comments / favorites / likes / recipe_views) |
 | [docs/tech-stack.md](docs/tech-stack.md) | 技術スタックのバージョン・選定理由・組み合わせの整合性チェック結果 |
 | [CLAUDE.md](CLAUDE.md) | 開発フロー・ポート規約などの開発ルール |
 
@@ -69,17 +71,17 @@ CookShare/
 
 | ID | 画面名 | 概要 |
 |---|---|---|
-| S-001 | トップ | カレンダー形式。投稿日にマーク表示、レシピ検索も可能 |
-| S-002 | レシピ詳細 | 材料・手順・画像・評価・コメントを表示 |
+| S-002 | レシピ詳細 | 材料・手順・画像・カロリー(常時表示)・評価・コメントを表示。本人のみ編集可、他ユーザーのレシピにはいいねを表示 |
 | S-003 | レシピ投稿 | 新規投稿・編集・削除 |
-| S-004 | マイページ | 自分の投稿一覧・お気に入り一覧 |
-| S-005 | 気分診断検索 | チェック式質問→候補3件のタイトル表示→クリックで詳細 |
+| S-004 | マイページ | ログイン後の最初の画面。カレンダー(投稿日にマーク、閲覧済みで色変化)・レシピ検索・登録済み他ユーザー一覧・お気に入りへのリンク |
+| S-005 | 気分診断検索 | チェック式質問(ダイエット選択時はカロリー上限値も入力可)→候補3件のタイトル表示→「他の候補」で次の3件→クリックで詳細 |
+| S-006 | 他ユーザーのレシピカレンダー | 閲覧専用カレンダー。いいね可、編集・写真投稿は不可 |
 
 画面遷移図は [docs/screens.md](docs/screens.md) を参照してください。
 
 ## データ設計
 
-テーブルは `auth.users`(Supabase管理)/ `profiles` / `recipes` / `ingredients` / `steps` / `comments` / `favorites` の7つです。認証情報はSupabase Authに委ね、アプリ側では `profiles` でニックネーム等を管理します。詳細は [データベース設計](docs/database.md) を参照してください。
+テーブルは `auth.users`(Supabase管理)/ `profiles` / `recipes` / `ingredients` / `steps` / `comments` / `favorites` / `likes` / `recipe_views` です。認証情報はSupabase Authに委ね、アプリ側では `profiles` でニックネーム等を管理します。詳細は [データベース設計](docs/database.md) を参照してください。
 
 ## セットアップ・起動(実装後)
 
