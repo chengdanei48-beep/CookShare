@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/server/supabase";
 import { validateEmail, validatePassword } from "@/lib/validation/auth";
 
 export type AuthActionState = { error: string } | null;

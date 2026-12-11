@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
-import { logout } from "@/app/logout/actions";
+import { createClient } from "@/server/supabase";
+import { logout } from "@/server/auth/logout";
 
 async function UserStatus() {
   const supabase = await createClient();

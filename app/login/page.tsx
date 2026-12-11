@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { login } from "./actions";
+import { login } from "@/server/auth/login";
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(login, null);
