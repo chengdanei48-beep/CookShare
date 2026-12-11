@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.4(Phase 4: マイページ・カレンダー・レシピ詳細の詳細を追記)
+- 版: 0.5(Phase 5: レシピ検索・お気に入りの詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -17,15 +17,15 @@
 | エンドポイント | メソッド | 概要 | 関連機能 | 実装フェーズ | 詳細 |
 |---|---|---|---|---|---|
 | (Supabase Auth標準) | - | 新規登録・ログイン・ログアウト | F-001 | Phase 2 | 追記予定 |
-| `/api/recipes` | GET | レシピ一覧取得(カレンダー表示・検索用、クエリパラメータで期間・キーワード・材料・タグを指定) | F-003, F-004 | Phase 4, 5 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002)(カレンダー表示分。検索はPhase5) |
+| `/api/recipes` | GET | レシピ一覧取得(カレンダー表示・検索用、クエリパラメータで期間・キーワード・材料を指定) | F-003, F-004 | Phase 4, 5 | カレンダー表示は[Phase4詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002)、検索は[Phase5詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
 | `/api/recipes` | POST | レシピ新規投稿 | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipes/:id` | GET | レシピ詳細取得 | F-003 | Phase 4 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002) |
 | `/api/recipes/:id` | PUT | レシピ編集(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipes/:id` | DELETE | レシピ削除(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipe-views` | POST | 閲覧済み記録(UPSERT) | F-003 | Phase 4 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002) |
-| `/api/favorites` | GET | 自分のお気に入り一覧取得 | F-005 | Phase 5 | 追記予定 |
-| `/api/favorites` | POST | お気に入り登録 | F-005 | Phase 5 | 追記予定 |
-| `/api/favorites/:recipeId` | DELETE | お気に入り解除 | F-005 | Phase 5 | 追記予定 |
+| `/api/favorites` | GET | 自分のお気に入り一覧取得 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
+| `/api/favorites` | POST | お気に入り登録 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
+| `/api/favorites/:recipeId` | DELETE | お気に入り解除 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
 | `/api/comments` | GET | レシピに対するコメント一覧取得 | F-006 | Phase 6 | 追記予定 |
 | `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | 追記予定 |
 | `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | 追記予定 |
@@ -164,6 +164,27 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 - その日のレシピが1件 → `/recipes/:id`(S-002)に直接遷移
 - その日のレシピが複数件 → `/calendar/:date`(日付ごとの一覧ページ)を経由して選択
 - 他ユーザーのレシピカレンダー(S-006、閲覧専用)はPhase 7で追加するため、現時点では自分のカレンダーのみ
+
+## レシピ検索・お気に入り(Phase 5, F-004, F-005)
+
+### `searchRecipes(userId, { keyword, ingredient })` (GET /api/recipes?keyword=...&ingredient=... 相当)
+
+- 呼び出し元: `/`(S-004マイページ下部の検索フォーム)
+- 対象: ログインユーザー**本人が投稿したレシピのみ**(他ユーザーのレシピ横断検索は対象外。他ユーザーのレシピはS-006経由でのみ閲覧する方針[画面設計](screens.md)のため)
+- 入力: `keyword`(タイトルの部分一致、任意)、`ingredient`(材料名の部分一致、任意)。両方未入力の場合はSupabaseを呼ばず空配列を返す(検索結果欄を表示しない)
+- マッチ条件: `keyword`・`ingredient`をどちらも指定した場合はAND。マッチ判定は純粋関数`lib/recipeSearch.ts`の`filterRecipes`に分離し、大文字小文字を区別しない部分一致で判定する(同値分割: キーワードが完全一致/部分一致/ヒットしない、材料のみ一致、両方指定時のAND)
+- 実装: `server/recipes/search.ts`がユーザーの全レシピ+材料名をSupabaseから取得し、`filterRecipes`で絞り込む(件数が少ない家族利用規模を想定し、DB側の複雑なJOINクエリではなくアプリ側フィルタで実装)
+
+### `addFavorite(recipeId)` / `removeFavorite(recipeId)` (POST /api/favorites, DELETE /api/favorites/:recipeId 相当)
+
+- 呼び出し元: `/recipes/:id`(S-002レシピ詳細)のお気に入りボタン(登録済みなら「お気に入り解除」、未登録なら「お気に入り登録」を表示)
+- 処理: `favorites`に`(user_id, recipe_id)`でUPSERT(`addFavorite`、重複は無視)/DELETE(`removeFavorite`)。未ログインの場合は何もしない
+- 成功時: `revalidatePath`でレシピ詳細・お気に入り一覧ページを再検証し、ボタン表示を即時反映する
+
+### `listFavorites(userId)` / `isFavorite(userId, recipeId)` (GET /api/favorites 相当)
+
+- 呼び出し元: `/favorites`(お気に入り一覧ページ)、`/recipes/:id`(ボタンの初期表示判定)
+- 処理: `favorites`を`recipes`と結合してタイトル付きで取得する(`listFavorites`)。レシピ詳細表示時は対象レシピが自分のお気に入りに入っているかを1件だけ確認する(`isFavorite`)
 
 ## 関連ドキュメント
 

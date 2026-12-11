@@ -3,6 +3,9 @@ import Link from "next/link";
 import { createClient } from "@/server/supabase";
 import { getRecipeDetail } from "@/server/recipes/getDetail";
 import { recordRecipeView } from "@/server/recipeViews/record";
+import { isFavorite } from "@/server/favorites/list";
+import { addFavorite } from "@/server/favorites/add";
+import { removeFavorite } from "@/server/favorites/remove";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -16,13 +19,24 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
   const userId = userData.user?.id;
   const isOwner = userId === recipe.user_id;
 
+  let favorited = false;
   if (userId) {
     await recordRecipeView(userId, id);
+    favorited = await isFavorite(userId, id);
   }
+
+  const addFavoriteForId = addFavorite.bind(null, id);
+  const removeFavoriteForId = removeFavorite.bind(null, id);
 
   return (
     <main>
       <h1>{recipe.title}</h1>
+
+      {userId && (
+        <form action={favorited ? removeFavoriteForId : addFavoriteForId}>
+          <button type="submit">{favorited ? "お気に入り解除" : "お気に入り登録"}</button>
+        </form>
+      )}
 
       {recipe.imageSignedUrl && (
         // eslint-disable-next-line @next/next/no-img-element
