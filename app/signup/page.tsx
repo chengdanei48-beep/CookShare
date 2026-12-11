@@ -17,13 +17,32 @@ export default function SignupPage() {
         </div>
         <div>
           <label htmlFor="email">メールアドレス</label>
-          <input id="email" name="email" type="email" required />
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            aria-invalid={state?.error ? true : undefined}
+            aria-describedby={state?.error ? "signup-error" : undefined}
+          />
         </div>
         <div>
           <label htmlFor="password">パスワード(8文字以上)</label>
-          <input id="password" name="password" type="password" required minLength={8} />
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            aria-invalid={state?.error ? true : undefined}
+            aria-describedby={state?.error ? "signup-error" : undefined}
+          />
         </div>
-        {state?.error && <p role="alert">{state.error}</p>}
+        {state?.error && (
+          <p id="signup-error" role="alert">
+            {state.error}
+          </p>
+        )}
         <button type="submit" disabled={isPending}>
           登録する
         </button>
