@@ -124,6 +124,7 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 1 | 技術選定(フロントエンド/バックエンド/DB等)が未定 | mouchi | 未定 | 解決(v0.6、9章に反映) |
 | 2 | 画像ストレージの選定とコストが未決 | mouchi | 未定 | 解決(Supabase Storage、v0.6) |
 | 3 | 気分診断型レシピ検索で使用する無料外部APIの選定が未決 | mouchi | 未定 | 解決(楽天レシピAPI、v0.6) |
+| 4 | Supabase AuthのConfirm email(メール確認)は開発中OFFにしている。なりすまし登録を防ぐため、本番公開前にONへ戻すか再検討が必要 | mouchi | 本番公開前 | 未解決 |
 
 ## 12. マイルストーン
 

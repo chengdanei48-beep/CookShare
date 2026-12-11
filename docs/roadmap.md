@@ -56,6 +56,7 @@
 ### Phase 2: 認証(F-001)
 - テストケース(同値分割): 新規登録成功/メール重複/パスワード不正形式、ログイン成功/失敗
 - ログイン・新規登録画面、セッション管理(Supabase任せ)
+- 新規登録時は`supabase.auth.signUp()`の`options.data.nickname`にニックネーム入力値を渡す(`handle_new_user`トリガーがこれを`profiles.nickname`に反映。未指定時はメールアドレスの`@`前がフォールバックとして使われる)
 - `docs/api.md`に認証関連の仕様を追記
 
 ### Phase 3: レシピ投稿(F-002, S-003)

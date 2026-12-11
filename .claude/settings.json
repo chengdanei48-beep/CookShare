@@ -76,5 +76,19 @@
       "PowerShell(git branch -D*)",
       "PowerShell(git rebase*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/pre-bash-safety.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
