@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.5(Phase 5: レシピ検索・お気に入りの詳細を追記)
+- 版: 0.6(Phase 6: コメント・評価の詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -26,8 +26,8 @@
 | `/api/favorites` | GET | 自分のお気に入り一覧取得 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
 | `/api/favorites` | POST | お気に入り登録 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
 | `/api/favorites/:recipeId` | DELETE | お気に入り解除 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
-| `/api/comments` | GET | レシピに対するコメント一覧取得 | F-006 | Phase 6 | 追記予定 |
-| `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | 追記予定 |
+| `/api/comments` | GET | レシピに対するコメント一覧取得 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006)(`getRecipeDetail`で取得、Phase 4で実装済み) |
+| `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006) |
 | `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | 追記予定 |
 | `/api/likes/:recipeId` | DELETE | いいね取り消し | F-010 | Phase 7 | 追記予定 |
 | `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+楽天レシピAPIの候補を返す) | F-009 | Phase 8 | 追記予定 |
@@ -185,6 +185,41 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 
 - 呼び出し元: `/favorites`(お気に入り一覧ページ)、`/recipes/:id`(ボタンの初期表示判定)
 - 処理: `favorites`を`recipes`と結合してタイトル付きで取得する(`listFavorites`)。レシピ詳細表示時は対象レシピが自分のお気に入りに入っているかを1件だけ確認する(`isFavorite`)
+
+## コメント・評価(Phase 6, F-006)
+
+評価・コメントは投稿者本人・他ユーザーのどちらでも投稿できる([画面設計](screens.md)権限ルール)。一覧取得は`server/recipes/getDetail.ts`の`getRecipeDetail()`(Phase 4で実装済み、`comments`を投稿者の`nickname`付きで取得)がそのまま`/api/comments` GET相当を担う。本節ではPOST(投稿)を追加する。
+
+### クライアント側の入力検証
+
+`lib/validation/comment.ts`の純粋関数でSupabase呼び出し前に検証する。
+
+| 関数 | 検証内容 | 不正時のエラーメッセージ |
+|---|---|---|
+| `validateCommentContent(content)` | 1〜280文字([画面設計](screens.md)・[機能要件](features.md#f-006-コメント評価could)) | 「コメントは1〜280文字で入力してください」 |
+| `validateRating(rating)` | 1〜5の整数(`comments.rating`の`CHECK`制約と一致) | 「評価は星1〜5で入力してください」 |
+
+### `createComment()` (POST /api/comments 相当)
+
+- 呼び出し元: `/recipes/:id`(S-002、評価・コメント投稿フォーム)
+- 権限: ログイン済みユーザー全員(投稿者本人・他ユーザーいずれも可。RLSの`INSERT`ポリシーと一致)
+- 入力: `recipeId`、`rating`(星1〜5、必須)、`content`(1〜280文字、必須)
+- 処理: 入力検証 → `comments`に1行INSERT(`user_id`はログインユーザー)
+- 成功時: `revalidatePath`でレシピ詳細ページを再検証し、投稿したコメントを一覧に即時反映する
+- エラーケース: 入力検証エラーはそのままフォームに表示。未ログインの場合は何もしない(画面側でフォーム自体を非表示にするため通常到達しない)。DBエラーは「コメントの投稿に失敗しました。時間をおいて再度お試しください」
+
+### 境界値テスト
+
+| 入力 | 期待結果 |
+|---|---|
+| コメント0文字 | 不正(「コメントは1〜280文字で入力してください」) |
+| コメント1文字(境界値) | 正当 |
+| コメント280文字(境界値) | 正当 |
+| コメント281文字(境界値+1) | 不正 |
+| 評価0(範囲外) | 不正(「評価は星1〜5で入力してください」) |
+| 評価1(境界値) | 正当 |
+| 評価5(境界値) | 正当 |
+| 評価6(範囲外) | 不正 |
 
 ## 関連ドキュメント
 
