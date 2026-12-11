@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { signup } from "./actions";
+import { signup } from "./signup";
 
 const signUp = vi.fn();
 const redirectMock = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/server/supabase", () => ({
   createClient: vi.fn(async () => ({
     auth: { signUp },
   })),

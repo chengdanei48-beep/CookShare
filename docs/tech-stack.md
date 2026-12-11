@@ -1,7 +1,7 @@
 # CookShare 技術スタック
 
 - 作成日: 2026-12-09
-- 版: 1.1
+- 版: 1.2
 - 関連: [要件定義書](requirements.md)
 
 [requirements.md](requirements.md) の「9. 技術方針」の詳細版。無料・軽量・1人開発・テストのしやすさ(10章の制約)を踏まえて選定した。バージョンは2026-12-09時点でWeb検索により確認したものであり、実装着手時に各公式サイトで最新版を再確認すること。
@@ -34,6 +34,17 @@
    当初はJest + React Testing Libraryを想定していたが、Next.js公式ドキュメントが新規App Routerプロジェクトに対してVitestを推奨しており、速度・Server Componentsとの相性の面でも優位なため、JestをVitestに置き換えた。Playwright(E2E)との役割分担は変更なし。
 3. **他ユーザーのレシピ閲覧(S-006)にはRow Level Security(RLS)の設計が必要**
    マイページ起点のユースケース変更([features.md](features.md) F-003/F-010)で、他ユーザーのレシピ・カレンダーを閲覧する機能が追加された。これはSupabaseのRow Level Security(RLS)でグループ全体への読み取りポリシーを設定すれば標準機能で対応可能であり、技術選定の変更は不要。方針は[データベース設計のRLSポリシー方針](database.md#rlsポリシー方針)にまとめた。
+
+## ディレクトリ構成(バックエンド/フロントエンドの分離)
+
+Phase 3以降、Server Actions・Supabase操作が増えることを見据え、Phase 2でサーバー側ロジックと画面を分離した。
+
+| ディレクトリ | 役割 |
+|---|---|
+| `app/` | 画面(ページ・レイアウト)のみ。Server Actionsは`server/`からimportして使う |
+| `server/` | バックエンド処理本体(Server Actions、Supabaseサーバークライアント経由のDB/Auth操作) |
+| `lib/` | フロントエンド・両方で使う共有コード(ブラウザ用Supabaseクライアント、入力検証などの純粋関数) |
+| `middleware.ts` | Next.jsの規約上ルート直下必須のため、セッションリフレッシュ処理もここに置く(例外) |
 
 ## 今後の確認事項
 

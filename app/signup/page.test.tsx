@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import SignupPage from "./page";
-import { signup } from "./actions";
+import { signup } from "@/server/auth/signup";
 
-vi.mock("./actions", () => ({
+vi.mock("@/server/auth/signup", () => ({
   signup: vi.fn(),
 }));
 
