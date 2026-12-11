@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/server/supabase";
 import { logout } from "@/server/auth/logout";
 
@@ -14,6 +15,9 @@ async function UserStatus() {
   return (
     <>
       <p>{email}でログイン中です</p>
+      <p>
+        <Link href="/recipes/new">レシピを投稿する</Link>
+      </p>
       <form action={logout}>
         <button type="submit">ログアウト</button>
       </form>
