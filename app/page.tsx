@@ -4,6 +4,7 @@ import { createClient } from "@/server/supabase";
 import { logout } from "@/server/auth/logout";
 import { getCalendarWeeks, shiftMonth } from "@/lib/calendar";
 import { listRecipesByMonth } from "@/server/recipes/listByMonth";
+import { searchRecipes } from "@/server/recipes/search";
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
@@ -27,11 +28,21 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
   const prev = shiftMonth(year, month, -1);
   const next = shiftMonth(year, month, 1);
 
+  const keyword = typeof params?.keyword === "string" ? params.keyword : "";
+  const ingredient = typeof params?.ingredient === "string" ? params.ingredient : "";
+  const hasSearchInput = keyword.trim() !== "" || ingredient.trim() !== "";
+  const searchResults = hasSearchInput
+    ? await searchRecipes(user.id, { keyword, ingredient })
+    : null;
+
   return (
     <>
       <p>{user.email}でログイン中です</p>
       <p>
         <Link href="/recipes/new">レシピを投稿する</Link>
+      </p>
+      <p>
+        <Link href="/favorites">お気に入り一覧</Link>
       </p>
       <form action={logout}>
         <button type="submit">ログアウト</button>
@@ -80,6 +91,31 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
           ))}
         </tbody>
       </table>
+
+      <section>
+        <h2>レシピ検索</h2>
+        <form>
+          <label htmlFor="keyword">キーワード</label>
+          <input id="keyword" name="keyword" type="text" defaultValue={keyword} />
+          <label htmlFor="ingredient">材料</label>
+          <input id="ingredient" name="ingredient" type="text" defaultValue={ingredient} />
+          <button type="submit">検索</button>
+        </form>
+
+        {searchResults && (
+          <ul>
+            {searchResults.length === 0 ? (
+              <li>該当するレシピが見つかりませんでした</li>
+            ) : (
+              searchResults.map((recipe) => (
+                <li key={recipe.id}>
+                  <Link href={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
