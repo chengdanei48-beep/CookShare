@@ -6,6 +6,8 @@ import { recordRecipeView } from "@/server/recipeViews/record";
 import { isFavorite } from "@/server/favorites/list";
 import { addFavorite } from "@/server/favorites/add";
 import { removeFavorite } from "@/server/favorites/remove";
+import { createComment } from "@/server/comments/create";
+import CommentForm from "@/app/recipes/_components/CommentForm";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -93,6 +95,7 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
             ))}
           </ul>
         )}
+        {userId && <CommentForm action={createComment.bind(null, id)} />}
       </section>
 
       {isOwner && <Link href={`/recipes/${id}/edit`}>編集する</Link>}
