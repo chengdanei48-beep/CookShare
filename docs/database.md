@@ -227,6 +227,8 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 3. userAとして他人(userB)のレシピへの`UPDATE`/`DELETE`が拒否されることを確認する
 4. userAとして`comments`/`likes`への`INSERT`は成功し、他人の`comments`/`likes`の`DELETE`は拒否されることを確認する
 
+上記と同じ内容を、本物のSupabase Auth JWTを使って自動で検証するスクリプトを`scripts/verify-rls.mjs`に用意している。`.env.local`に`SUPABASE_SERVICE_ROLE_KEY`を設定した上で`npm run verify:rls`で実行する(テストユーザー・テストデータは実行後に自動削除される)。
+
 ## Storageポリシー方針
 
 レシピ画像は`recipe-images`バケット(Supabase Storage)に保存する。ファイルパスは`<user_id>/<ファイル名>`とし、パスの先頭(`user_id`)でアクセス制御する。

@@ -1,11 +1,18 @@
 import { test, expect } from "@playwright/test";
+import { uniqueTestEmail, deleteTestUserByEmail } from "./helpers/testUsers";
 
-function uniqueEmail() {
-  return `cookshare.e2e.${Date.now()}@example.com`;
-}
+let createdEmail: string | null = null;
+
+test.afterEach(async () => {
+  if (createdEmail) {
+    await deleteTestUserByEmail(createdEmail);
+    createdEmail = null;
+  }
+});
 
 test("新規登録→ログアウト→ログインの基本フロー(F-001)", async ({ page }) => {
-  const email = uniqueEmail();
+  const email = uniqueTestEmail("auth");
+  createdEmail = email;
   const password = "password123";
 
   await page.goto("/signup");
@@ -28,7 +35,8 @@ test("新規登録→ログアウト→ログインの基本フロー(F-001)", a
 });
 
 test("メールアドレス重複時はエラーメッセージを表示する(F-001代替フロー)", async ({ page }) => {
-  const email = uniqueEmail();
+  const email = uniqueTestEmail("auth");
+  createdEmail = email;
   const password = "password123";
 
   await page.goto("/signup");

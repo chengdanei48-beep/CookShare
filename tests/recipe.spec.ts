@@ -1,8 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-function uniqueEmail() {
-  return `cookshare.e2e.recipe.${Date.now()}@example.com`;
-}
+import { uniqueTestEmail, deleteTestUserByEmail } from "./helpers/testUsers";
 
 async function signUp(page: import("@playwright/test").Page, email: string, password: string) {
   await page.goto("/signup");
@@ -12,8 +9,18 @@ async function signUp(page: import("@playwright/test").Page, email: string, pass
   await expect(page).toHaveURL("http://localhost:3000/");
 }
 
+let createdEmail: string | null = null;
+
+test.afterEach(async () => {
+  if (createdEmail) {
+    await deleteTestUserByEmail(createdEmail);
+    createdEmail = null;
+  }
+});
+
 test("レシピの新規投稿→編集→削除の基本フロー(F-002)", async ({ page }) => {
-  const email = uniqueEmail();
+  const email = uniqueTestEmail("recipe");
+  createdEmail = email;
   const password = "password123";
   await signUp(page, email, password);
 
@@ -38,7 +45,8 @@ test("レシピの新規投稿→編集→削除の基本フロー(F-002)", asyn
 });
 
 test("タイトル未入力ではエラーメッセージを表示する(F-002境界値)", async ({ page }) => {
-  const email = uniqueEmail();
+  const email = uniqueTestEmail("recipe");
+  createdEmail = email;
   const password = "password123";
   await signUp(page, email, password);
 

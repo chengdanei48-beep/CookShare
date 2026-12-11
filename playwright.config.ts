@@ -1,12 +1,27 @@
 import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
+ * .env.localを読み込む(CIではsecretsで直接渡されるため、ファイルが無ければ何もしない)。
+ * E2Eのテストユーザー後始末(tests/helpers/testUsers.ts)にSUPABASE_SERVICE_ROLE_KEYが必要なため。
  */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+function loadEnvLocal() {
+  const envPath = path.resolve(__dirname, '.env.local');
+  if (!fs.existsSync(envPath)) return;
+  for (const line of fs.readFileSync(envPath, 'utf-8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const value = trimmed.slice(eq + 1).trim();
+    if (key && !(key in process.env)) {
+      process.env[key] = value;
+    }
+  }
+}
+loadEnvLocal();
 
 /**
  * See https://playwright.dev/docs/test-configuration.
