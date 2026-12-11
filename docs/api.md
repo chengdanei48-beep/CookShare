@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.3(Phase 3: レシピ投稿の詳細を追記)
+- 版: 0.4(Phase 4: マイページ・カレンダー・レシピ詳細の詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -17,12 +17,12 @@
 | エンドポイント | メソッド | 概要 | 関連機能 | 実装フェーズ | 詳細 |
 |---|---|---|---|---|---|
 | (Supabase Auth標準) | - | 新規登録・ログイン・ログアウト | F-001 | Phase 2 | 追記予定 |
-| `/api/recipes` | GET | レシピ一覧取得(カレンダー表示・検索用、クエリパラメータで期間・キーワード・材料・タグを指定) | F-003, F-004 | Phase 4, 5 | 追記予定 |
+| `/api/recipes` | GET | レシピ一覧取得(カレンダー表示・検索用、クエリパラメータで期間・キーワード・材料・タグを指定) | F-003, F-004 | Phase 4, 5 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002)(カレンダー表示分。検索はPhase5) |
 | `/api/recipes` | POST | レシピ新規投稿 | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
-| `/api/recipes/:id` | GET | レシピ詳細取得 | F-003 | Phase 4 | 追記予定 |
+| `/api/recipes/:id` | GET | レシピ詳細取得 | F-003 | Phase 4 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002) |
 | `/api/recipes/:id` | PUT | レシピ編集(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipes/:id` | DELETE | レシピ削除(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
-| `/api/recipe-views` | POST | 閲覧済み記録(UPSERT) | F-003 | Phase 4 | 追記予定 |
+| `/api/recipe-views` | POST | 閲覧済み記録(UPSERT) | F-003 | Phase 4 | [詳細](#マイページカレンダーレシピ詳細phase-4-f-003-s-004-s-002) |
 | `/api/favorites` | GET | 自分のお気に入り一覧取得 | F-005 | Phase 5 | 追記予定 |
 | `/api/favorites` | POST | お気に入り登録 | F-005 | Phase 5 | 追記予定 |
 | `/api/favorites/:recipeId` | DELETE | お気に入り解除 | F-005 | Phase 5 | 追記予定 |
@@ -125,6 +125,45 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 - 5MB以下の制限はクライアント側の`validateImageSize`に加え、バケットの`file_size_limit`でも設定する(二重防御)
 - 読み取り: 認証済みユーザー全員(グループ内公開のため)
 - 書き込み(アップロード・削除): 認証済みユーザー本人がアップロードしたファイルのみ(ファイルパスに`user_id`を含めてポリシーで判定)
+
+## マイページ・カレンダー・レシピ詳細(Phase 4, F-003, S-004, S-002)
+
+カレンダー・レシピ一覧取得も、レシピ投稿と同様にSupabaseクライアントを直接呼ぶ`server/`配下の関数として実装する(認証必須)。
+
+### カレンダーの月計算(`lib/calendar.ts`)
+
+DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含む分岐をVitestで網羅する(`lib/calendar.test.ts`)。
+
+| 関数 | 内容 |
+|---|---|
+| `daysInMonth(year, month)` | 指定月の日数(閏年を考慮) |
+| `shiftMonth(year, month, delta)` | `delta`ヶ月分シフトした`{year, month}`(年跨ぎを正しく処理) |
+| `getCalendarWeeks(year, month)` | 月曜始まりの週単位のカレンダーセル配列(前後月の余白セルを含み、各週は必ず7日分) |
+| `toDateKey(year, month, day)` | `recipes.posted_at`と比較するための`"YYYY-MM-DD"`文字列 |
+
+### `listRecipesByMonth(userId, year, month)` (GET /api/recipes 相当、カレンダー用)
+
+- 呼び出し元: `/`(S-004マイページ)
+- 処理: `recipes`を`user_id`・`posted_at`(月の範囲)で取得し、日付(`dateKey`)ごとにグルーピングする。該当する`recipe_id`群について`recipe_views`を照会し、1件でも閲覧済みならその日を`viewed: true`とする
+- 戻り値: `Map<dateKey, { dateKey, recipes: {id, title}[], viewed: boolean }>`
+
+### `getRecipeDetail(recipeId)` (GET /api/recipes/:id 相当)
+
+- 呼び出し元: `/recipes/:id`(S-002レシピ詳細)
+- 処理: レシピ本体・材料・手順・コメント(評価含む、投稿者の`nickname`を`profiles`から結合)を取得。`image_url`がある場合はStorageの署名付きURL(1時間有効)を発行する(バケットが非公開のため)
+- 権限: 読み取りは認証済みユーザー全員(RLSで許可)。編集・写真投稿ボタンの表示は呼び出し元のページで`recipe.user_id === ログインユーザーID`を判定して出し分ける
+
+### `recordRecipeView(userId, recipeId)` (POST /api/recipe-views 相当)
+
+- 呼び出し元: `/recipes/:id`表示時(レシピ詳細ページの描画中に呼ぶ)
+- 処理: `recipe_views`に`(user_id, recipe_id)`で`UPSERT`し、`viewed_at`を更新する
+- 効果: 次回以降のカレンダー表示で該当日のマークが「閲覧済み」表示になる
+
+### カレンダーのマーククリック時の遷移
+
+- その日のレシピが1件 → `/recipes/:id`(S-002)に直接遷移
+- その日のレシピが複数件 → `/calendar/:date`(日付ごとの一覧ページ)を経由して選択
+- 他ユーザーのレシピカレンダー(S-006、閲覧専用)はPhase 7で追加するため、現時点では自分のカレンダーのみ
 
 ## 関連ドキュメント
 
