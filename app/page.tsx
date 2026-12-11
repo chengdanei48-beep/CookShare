@@ -5,6 +5,8 @@ import { logout } from "@/server/auth/logout";
 import { getCalendarWeeks, shiftMonth } from "@/lib/calendar";
 import { listRecipesByMonth } from "@/server/recipes/listByMonth";
 import { searchRecipes } from "@/server/recipes/search";
+import { listOtherUsers } from "@/server/profiles/listOthers";
+import OtherUsersList from "@/app/_components/OtherUsersList";
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
@@ -24,7 +26,7 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
   const month = Number(params?.month) || now.getMonth() + 1;
 
   const weeks = getCalendarWeeks(year, month);
-  const dayRecipes = await listRecipesByMonth(user.id, year, month);
+  const dayRecipes = await listRecipesByMonth(user.id, user.id, year, month);
   const prev = shiftMonth(year, month, -1);
   const next = shiftMonth(year, month, 1);
 
@@ -34,6 +36,7 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
   const searchResults = hasSearchInput
     ? await searchRecipes(user.id, { keyword, ingredient })
     : null;
+  const otherUsers = await listOtherUsers(user.id);
 
   return (
     <>
@@ -116,6 +119,8 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
           </ul>
         )}
       </section>
+
+      <OtherUsersList users={otherUsers} />
     </>
   );
 }

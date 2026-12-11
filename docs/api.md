@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.6(Phase 6: コメント・評価の詳細を追記)
+- 版: 0.7(Phase 7: いいねの詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -28,8 +28,8 @@
 | `/api/favorites/:recipeId` | DELETE | お気に入り解除 | F-005 | Phase 5 | [詳細](#レシピ検索お気に入りphase-5-f-004-f-005) |
 | `/api/comments` | GET | レシピに対するコメント一覧取得 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006)(`getRecipeDetail`で取得、Phase 4で実装済み) |
 | `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006) |
-| `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | 追記予定 |
-| `/api/likes/:recipeId` | DELETE | いいね取り消し | F-010 | Phase 7 | 追記予定 |
+| `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
+| `/api/likes/:recipeId` | DELETE | いいね取り消し | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
 | `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+楽天レシピAPIの候補を返す) | F-009 | Phase 8 | 追記予定 |
 
 各エンドポイントの詳細は、該当フェーズの実装直前にこのファイルへ追記する(リクエスト/レスポンスのスキーマ、エラーケース、認証要件)。
@@ -220,6 +220,29 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | 評価1(境界値) | 正当 |
 | 評価5(境界値) | 正当 |
 | 評価6(範囲外) | 不正 |
+
+## 他ユーザーのレシピカレンダー(Phase 7, S-006)
+
+マイページ(S-004)の「登録済み他ユーザー名一覧」から遷移する閲覧専用カレンダー。カレンダー自体はマイページと同じ`listRecipesByMonth()`を使うが、「誰のレシピを表示するか(対象ユーザー)」と「誰が閲覧したか(閲覧済みマークの基準)」が異なる人物になるため、`listRecipesByMonth(ownerId, viewerId, year, month)`に`viewerId`引数を追加する(Phase 4時点では`ownerId === viewerId`だったため1引数で足りていた)。
+
+- `listOtherUsers(currentUserId)` (`server/profiles/listOthers.ts`): 自分以外の`profiles`一覧(`id`, `nickname`)を取得する。マイページ・S-006の両方の「登録済み他ユーザー名一覧」で使う
+- 権限: 読み取りは認証済みユーザー全員(`profiles`・`recipes`のRLSでいずれも許可済み)。S-006では編集・写真投稿ボタンを表示しない(呼び出し元ページで`isOwner`判定をそもそも行わない)
+
+## いいね(Phase 7, F-010, S-006)
+
+- 呼び出し元: `/recipes/:id`(S-002、他ユーザーのレシピを閲覧した場合のみ表示)
+- 対象: 自分以外が投稿したレシピのみ。自分のレシピの場合はいいねボタン自体を表示しない([画面設計](screens.md)権限ルール)
+- `getLikeInfo(userId, recipeId)` (`server/likes/get.ts`, GET /api/likes 相当): `likes`の件数(`count`)と、自分が既にいいね済みか(`liked`)を取得する
+- `addLike(recipeId)` / `removeLike(recipeId)` (`server/likes/add.ts` / `remove.ts`, POST /api/likes, DELETE /api/likes/:recipeId 相当): `favorites`と同様にUPSERT(重複無視)/DELETEで実装。未ログインの場合は何もしない
+- 成功時: `revalidatePath`でレシピ詳細ページを再検証し、件数・ボタン表示を即時反映する
+
+### デシジョンテーブル(自分のレシピか他人のレシピか×いいね済みか否か)
+
+| 条件: 自分のレシピか | 条件: いいね済みか | 表示 | ボタン押下時の動作 |
+|---|---|---|---|
+| 自分 | - | いいねボタンを表示しない | - |
+| 他人 | 未いいね | 「いいねする」+件数 | `addLike`でINSERTし、件数+1・ボタンが「いいね済み」に変わる |
+| 他人 | いいね済み | 「いいね済み」+件数 | `removeLike`でDELETEし、件数-1・ボタンが「いいねする」に変わる(冪等) |
 
 ## 関連ドキュメント
 
