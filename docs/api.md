@@ -1,14 +1,14 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.2(Phase 2: 認証の詳細を追記)
+- 版: 0.3(Phase 3: レシピ投稿の詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
 
 ## 設計方針
 
-- 認証・プロフィール・レシピ本体などの基本的なCRUDは、Supabaseクライアント(`lib/supabase/client.ts`・`lib/supabase/server.ts`)を通じて直接操作し、RLS([データベース設計](database.md#rlsポリシー方針))でアクセス制御する。ここではその操作の「契約」をエンドポイント相当の単位で記述する(Server Actionsまたは Route Handler として実装する想定)。
+- 認証・プロフィール・レシピ本体などの基本的なCRUDは、Supabaseクライアント(`lib/supabase/client.ts`・`server/supabase.ts`)を通じて直接操作し、RLS([データベース設計](database.md#rlsポリシー方針))でアクセス制御する。ここではその操作の「契約」をエンドポイント相当の単位で記述する(Server Actionsとして`server/`配下に実装する。[技術スタック](tech-stack.md#ディレクトリ構成バックエンドフロントエンドの分離)参照)。
 - 外部API(楽天レシピAPI)を呼び出す気分診断検索のみ、アプリIDをクライアントに露出させないため**必ずNext.jsのサーバー側(Route Handler)を経由する**([技術スタック](tech-stack.md))。
 - 認証はSupabase Authの標準フロー(サインアップ・ログイン・ログアウト)をそのまま利用し、自前のAPIは設けない(Phase 2で詳細化)。
 
@@ -18,10 +18,10 @@
 |---|---|---|---|---|---|
 | (Supabase Auth標準) | - | 新規登録・ログイン・ログアウト | F-001 | Phase 2 | 追記予定 |
 | `/api/recipes` | GET | レシピ一覧取得(カレンダー表示・検索用、クエリパラメータで期間・キーワード・材料・タグを指定) | F-003, F-004 | Phase 4, 5 | 追記予定 |
-| `/api/recipes` | POST | レシピ新規投稿 | F-002 | Phase 3 | 追記予定 |
+| `/api/recipes` | POST | レシピ新規投稿 | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipes/:id` | GET | レシピ詳細取得 | F-003 | Phase 4 | 追記予定 |
-| `/api/recipes/:id` | PUT | レシピ編集(投稿者本人のみ) | F-002 | Phase 3 | 追記予定 |
-| `/api/recipes/:id` | DELETE | レシピ削除(投稿者本人のみ) | F-002 | Phase 3 | 追記予定 |
+| `/api/recipes/:id` | PUT | レシピ編集(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
+| `/api/recipes/:id` | DELETE | レシピ削除(投稿者本人のみ) | F-002 | Phase 3 | [詳細](#レシピ投稿phase-3-f-002-s-003) |
 | `/api/recipe-views` | POST | 閲覧済み記録(UPSERT) | F-003 | Phase 4 | 追記予定 |
 | `/api/favorites` | GET | 自分のお気に入り一覧取得 | F-005 | Phase 5 | 追記予定 |
 | `/api/favorites` | POST | お気に入り登録 | F-005 | Phase 5 | 追記予定 |
@@ -75,6 +75,56 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 
 - `middleware.ts`で`supabase.auth.getUser()`を呼び、トークンが期限切れの場合にリフレッシュしたクッキーをレスポンスへ反映する(`@supabase/ssr`の標準パターン)。
 - 未ログイン状態で`/`等の保護対象パスにアクセスした場合は`/login`へリダイレクトする。`/login`・`/signup`は未ログインでもアクセス可能。
+
+## レシピ投稿(Phase 3, F-002, S-003)
+
+`server/recipes/`配下のServer Actionsとして実装する。いずれも認証必須(未ログイン時はmiddlewareで`/login`へリダイレクトされるため、Server Action自体はログイン済み前提)。
+
+### クライアント側の入力検証
+
+`lib/validation/recipe.ts`の純粋関数でSupabase呼び出し前に検証する。
+
+| 関数 | 検証内容 | 不正時のエラーメッセージ |
+|---|---|---|
+| `validateTitle(title)` | 1〜100文字(`recipes.title`の`varchar(100)`制約と一致) | 「タイトルは1〜100文字で入力してください」 |
+| `validateImageSize(sizeInBytes)` | 5MB(5 \* 1024 \* 1024バイト)以下(要件定義書8章) | 「画像は5MB以下にしてください」 |
+| `validateIngredients(ingredients)` | 材料名が1件以上(空行は無視) | 「材料を1つ以上入力してください」 |
+| `validateSteps(steps)` | 手順が1件以上(空行は無視) | 「手順を1つ以上入力してください」 |
+
+### `createRecipe()` (POST /api/recipes 相当)
+
+- 呼び出し元: `/recipes/new`(S-003、新規投稿)
+- 入力: タイトル、材料(名前・量の配列)、手順(配列)、調理時間(分、任意)、カロリー(kcal、任意)、画像(5MB以下、任意)、この料理を選んだ理由(任意)
+- 処理: 入力検証 → (画像があれば)Supabase Storageの`recipe-images`バケットへアップロード → `recipes`に1行INSERT(`user_id`はログインユーザー) → `ingredients`・`steps`を関連行としてINSERT
+- 成功時: 作成したレシピの編集画面(`/recipes/:id/edit`)へリダイレクト(S-002詳細画面はPhase 4で実装のため暫定)
+- エラーケース: 入力検証エラーはそのままフォームに表示。Storage/DBエラーは「投稿に失敗しました。時間をおいて再度お試しください」
+
+### `updateRecipe()` (PUT /api/recipes/:id 相当)
+
+- 呼び出し元: `/recipes/:id/edit`(S-003、編集)
+- 権限: 投稿者本人のみ(`recipes.user_id`とログインユーザーが一致しない場合は実行前に拒否し、「このレシピを編集する権限がありません」を返す。RLSでも二重に保護)
+- 処理: 入力検証 → (新しい画像が指定されていれば)アップロードし直し`image_url`を更新 → `recipes`をUPDATE → `ingredients`・`steps`は既存行を削除して入力内容で再INSERT(シンプルな差分なし更新)
+- 成功時: 同じ編集画面に留まり、保存完了を表示
+
+### `deleteRecipe()` (DELETE /api/recipes/:id 相当)
+
+- 呼び出し元: `/recipes/:id/edit`(S-003、削除ボタン)
+- 権限: 投稿者本人のみ(`updateRecipe`と同じ権限チェック)
+- 処理: `recipes`からDELETE(`ingredients`・`steps`は`ON DELETE CASCADE`で追従)。画像ファイルもStorageから削除する
+- 成功時: トップ(`/`)へリダイレクト
+
+### 投稿者本人か否か×操作の許可マトリクス
+
+| 操作 | 投稿者本人 | 他ユーザー |
+|---|---|---|
+| 編集(`updateRecipe`) | 許可 | 拒否(Server Action側のチェック + RLS) |
+| 削除(`deleteRecipe`) | 許可 | 拒否(Server Action側のチェック + RLS) |
+
+### Supabase Storage(`recipe-images`バケット)
+
+- 5MB以下の制限はクライアント側の`validateImageSize`に加え、バケットの`file_size_limit`でも設定する(二重防御)
+- 読み取り: 認証済みユーザー全員(グループ内公開のため)
+- 書き込み(アップロード・削除): 認証済みユーザー本人がアップロードしたファイルのみ(ファイルパスに`user_id`を含めてポリシーで判定)
 
 ## 関連ドキュメント
 

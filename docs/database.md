@@ -1,13 +1,14 @@
 # CookShare データベース設計
 
 - 作成日: 2026-12-09
-- 版: 1.4
+- 版: 1.5
 - 関連: [要件定義書](requirements.md)、[技術スタック](tech-stack.md)(Supabase/PostgreSQL)
 
 [requirements.md](requirements.md) の「7. データ要件」の詳細版。[技術スタック](tech-stack.md)でSupabase Authを採用するため、認証情報はSupabase管理の`auth.users`に委ね、アプリ側の`profiles`テーブルで紐づける構成とする。
 
 > **変更(v1.1)**: いいね機能用の`likes`テーブルと、カレンダーマークの閲覧済み状態を永続化する`recipe_views`テーブルを追加。`comments`に280文字以内の制約を追加([画面設計](screens.md)参照)。
 > **変更(v1.4)**: Phase 1(本実装)でマイグレーション(`supabase/migrations/`)として実体化。頻繁に絞り込む列へのインデックスを追加。
+> **変更(v1.5)**: Phase 3でレシピ画像用のSupabase Storageバケット`recipe-images`とそのポリシーを追加(下記「Storageポリシー方針」)。
 
 ## ER図
 
@@ -222,6 +223,17 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 2. `set local role authenticated; set local "request.jwt.claims" = '{"sub":"<userAのUUID>"}';` のように`auth.uid()`をなりすまして実行し、userAが自分の`favorites`/`recipe_views`のみ見えること、userBの行は見えないことを確認する
 3. userAとして他人(userB)のレシピへの`UPDATE`/`DELETE`が拒否されることを確認する
 4. userAとして`comments`/`likes`への`INSERT`は成功し、他人の`comments`/`likes`の`DELETE`は拒否されることを確認する
+
+## Storageポリシー方針
+
+レシピ画像は`recipe-images`バケット(Supabase Storage)に保存する。ファイルパスは`<user_id>/<ファイル名>`とし、パスの先頭(`user_id`)でアクセス制御する。
+
+| 操作 | ポリシー |
+|---|---|
+| SELECT(読み取り) | 認証済みユーザー全員(グループ内公開) |
+| INSERT/UPDATE/DELETE(書き込み) | パス先頭の`user_id`が自分(`auth.uid()`)と一致する場合のみ |
+
+アップロード容量は要件定義書8章の「画像アップロードは5MB以下に制限」に従い、バケットの`file_size_limit`を5MB(5242880バイト)に設定する(クライアント側の検証と二重に防御)。
 
 ## 関連ドキュメント
 
