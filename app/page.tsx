@@ -2,36 +2,94 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/server/supabase";
 import { logout } from "@/server/auth/logout";
+import { getCalendarWeeks, shiftMonth } from "@/lib/calendar";
+import { listRecipesByMonth } from "@/server/recipes/listByMonth";
 
-async function UserStatus() {
+const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
+
+async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const params = await searchParams;
+
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const email = data.user?.email;
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData.user;
 
-  if (!email) {
+  if (!user) {
     return null;
   }
 
+  const now = new Date();
+  const year = Number(params?.year) || now.getFullYear();
+  const month = Number(params?.month) || now.getMonth() + 1;
+
+  const weeks = getCalendarWeeks(year, month);
+  const dayRecipes = await listRecipesByMonth(user.id, year, month);
+  const prev = shiftMonth(year, month, -1);
+  const next = shiftMonth(year, month, 1);
+
   return (
     <>
-      <p>{email}でログイン中です</p>
+      <p>{user.email}でログイン中です</p>
       <p>
         <Link href="/recipes/new">レシピを投稿する</Link>
       </p>
       <form action={logout}>
         <button type="submit">ログアウト</button>
       </form>
+
+      <h2>
+        {year}年{month}月
+      </h2>
+      <nav>
+        <Link href={`/?year=${prev.year}&month=${prev.month}`}>◀ 前月</Link>{" "}
+        <Link href={`/?year=${next.year}&month=${next.month}`}>翌月 ▶</Link>
+      </nav>
+
+      <table>
+        <thead>
+          <tr>
+            {WEEKDAY_LABELS.map((label) => (
+              <th key={label}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week, weekIndex) => (
+            <tr key={weekIndex}>
+              {week.map((cell) => {
+                const day = cell.inCurrentMonth ? dayRecipes.get(cell.dateKey) : undefined;
+                return (
+                  <td key={cell.dateKey}>
+                    {day ? (
+                      <Link
+                        href={
+                          day.recipes.length === 1
+                            ? `/recipes/${day.recipes[0].id}`
+                            : `/calendar/${cell.dateKey}`
+                        }
+                      >
+                        {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
+                      </Link>
+                    ) : (
+                      <span>{cell.day}</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
 
-export default function Home() {
+export default function Home({ searchParams }: Partial<PageProps<"/">>) {
   return (
     <main>
       <h1>CookShare</h1>
-      <p>実装中です。マイページ(カレンダー等)は今後のフェーズで追加します。</p>
       <Suspense fallback={null}>
-        <UserStatus />
+        <MyPage searchParams={searchParams ?? Promise.resolve({})} />
       </Suspense>
     </main>
   );
