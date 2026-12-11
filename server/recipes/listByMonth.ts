@@ -8,7 +8,8 @@ export type DayRecipes = {
 };
 
 export async function listRecipesByMonth(
-  userId: string,
+  ownerId: string,
+  viewerId: string,
   year: number,
   month: number,
 ): Promise<Map<string, DayRecipes>> {
@@ -20,7 +21,7 @@ export async function listRecipesByMonth(
   const { data: recipes } = await supabase
     .from("recipes")
     .select("id, title, posted_at")
-    .eq("user_id", userId)
+    .eq("user_id", ownerId)
     .gte("posted_at", from)
     .lte("posted_at", to)
     .order("created_at", { ascending: true });
@@ -38,7 +39,7 @@ export async function listRecipesByMonth(
     const { data: views } = await supabase
       .from("recipe_views")
       .select("recipe_id")
-      .eq("user_id", userId)
+      .eq("user_id", viewerId)
       .in("recipe_id", recipeIds);
     const viewedRecipeIds = new Set((views ?? []).map((v) => v.recipe_id));
 

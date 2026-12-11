@@ -38,7 +38,7 @@ beforeEach(() => {
 
 describe("listRecipesByMonth", () => {
   it("レシピが無い月は空のMapを返す", async () => {
-    const result = await listRecipesByMonth("user-1", 2026, 1);
+    const result = await listRecipesByMonth("user-1", "user-1", 2026, 1);
     expect(result.size).toBe(0);
   });
 
@@ -51,7 +51,7 @@ describe("listRecipesByMonth", () => {
       error: null,
     });
 
-    const result = await listRecipesByMonth("user-1", 2026, 1);
+    const result = await listRecipesByMonth("user-1", "user-1", 2026, 1);
 
     expect(result.size).toBe(1);
     const entry = result.get("2026-01-05");
@@ -68,7 +68,7 @@ describe("listRecipesByMonth", () => {
     });
     viewsSelectChain.in.mockResolvedValue({ data: [{ recipe_id: "r1" }], error: null });
 
-    const result = await listRecipesByMonth("user-1", 2026, 1);
+    const result = await listRecipesByMonth("user-1", "user-1", 2026, 1);
 
     expect(result.get("2026-01-05")?.viewed).toBe(true);
   });
@@ -80,8 +80,21 @@ describe("listRecipesByMonth", () => {
     });
     viewsSelectChain.in.mockResolvedValue({ data: [], error: null });
 
-    const result = await listRecipesByMonth("user-1", 2026, 1);
+    const result = await listRecipesByMonth("user-1", "user-1", 2026, 1);
 
     expect(result.get("2026-01-05")?.viewed).toBe(false);
+  });
+
+  it("対象ユーザー(owner)と閲覧者(viewer)が異なる場合、viewedはviewer基準で判定する(S-006)", async () => {
+    recipesSelectChain.order.mockResolvedValue({
+      data: [{ id: "r1", title: "カレー", posted_at: "2026-01-05" }],
+      error: null,
+    });
+    viewsSelectChain.in.mockResolvedValue({ data: [{ recipe_id: "r1" }], error: null });
+
+    await listRecipesByMonth("owner-1", "viewer-1", 2026, 1);
+
+    expect(recipesSelectChain.eq).toHaveBeenCalledWith("user_id", "owner-1");
+    expect(viewsSelectChain.eq).toHaveBeenCalledWith("user_id", "viewer-1");
   });
 });

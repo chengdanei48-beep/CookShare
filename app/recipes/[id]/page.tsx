@@ -8,6 +8,9 @@ import { addFavorite } from "@/server/favorites/add";
 import { removeFavorite } from "@/server/favorites/remove";
 import { createComment } from "@/server/comments/create";
 import CommentForm from "@/app/recipes/_components/CommentForm";
+import { getLikeInfo } from "@/server/likes/get";
+import { addLike } from "@/server/likes/add";
+import { removeLike } from "@/server/likes/remove";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -27,8 +30,12 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
     favorited = await isFavorite(userId, id);
   }
 
+  const likeInfo = isOwner ? null : await getLikeInfo(userId ?? null, id);
+
   const addFavoriteForId = addFavorite.bind(null, id);
   const removeFavoriteForId = removeFavorite.bind(null, id);
+  const addLikeForId = addLike.bind(null, id);
+  const removeLikeForId = removeLike.bind(null, id);
 
   return (
     <main>
@@ -37,6 +44,14 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
       {userId && (
         <form action={favorited ? removeFavoriteForId : addFavoriteForId}>
           <button type="submit">{favorited ? "お気に入り解除" : "お気に入り登録"}</button>
+        </form>
+      )}
+
+      {userId && likeInfo && (
+        <form action={likeInfo.liked ? removeLikeForId : addLikeForId}>
+          <button type="submit">
+            {likeInfo.liked ? "いいね済み" : "いいねする"}({likeInfo.count})
+          </button>
         </form>
       )}
 
