@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-test("トップページにCookShareの見出しが表示される", async ({ page }) => {
+test("未ログイン時はトップページからログイン画面にリダイレクトされる", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "CookShare" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "ログイン" })).toBeVisible();
 });
