@@ -20,7 +20,7 @@
 | 認証 | Supabase Auth | - | メール/パスワード認証を標準機能で提供し、パスワードのハッシュ化も標準対応 |
 | 画像ストレージ | Supabase Storage | - | 無料枠1GB、5MB以下のアップロード制限(要件定義書8章)も設定可能 |
 | ホスティング | [Vercel](https://vercel.com/)(フロントエンド/APIルート) + Supabase(DB/Auth/Storage) | - | いずれも無料プランで24時間稼働(要件定義書8章)を満たせる |
-| 外部API | [楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス) | - | アプリID登録のみで無料利用可能。日本語レシピデータに対応し、[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**2026年中にエンドポイント(app.rakuten.co.jp → openapi.rakuten.co.jp)やReferer要件が変更されたとの情報があり、実装着手時に公式サイトで最新のURL・認証方式を再確認する必要がある** |
+| 外部API | [楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス) | - | アプリID登録のみで無料利用可能。日本語レシピデータに対応し、[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**2026年12月時点、楽天ウェブサービス(アプリID発行ページ)が長期間503エラーで利用できず`RAKUTEN_APP_ID`を未取得。連携は一時保留中(実装(`server/moodSearch/rakuten.ts`)は用意済みで、`RAKUTEN_APP_ID`を`.env.local`に設定すれば追加対応なく有効化できる)。復旧後、エンドポイント(app.rakuten.co.jp → openapi.rakuten.co.jp)やReferer要件が変更されていないかも併せて再確認する** |
 | 単体テスト | [Vitest](https://vitest.dev/) + [React Testing Library](https://testing-library.com/) | 最新 | Next.js公式ドキュメントが新規App Routerプロジェクト向けに推奨。Jestより高速でServer Componentsとの相性も良い(下記「整合性チェック」参照) |
 | E2Eテスト | [Playwright](https://playwright.dev/) | 1.65系(最新1.65.2) | 無料・OSS。ブラウザ操作を伴うE2Eテストが可能 |
 
