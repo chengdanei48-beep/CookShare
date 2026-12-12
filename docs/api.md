@@ -249,6 +249,8 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 唯一、クライアントに`RAKUTEN_APP_ID`を露出させないため、Supabaseクライアント直接呼び出しではなく**Next.jsのRoute Handler**(`app/api/mood-search/route.ts`)として実装する([技術スタック](tech-stack.md))。チェック項目の組み立て・絞り込み・候補のページングはDB・ネットワークに依存しない純粋関数(`lib/moodSearch.ts`)に分離し、Vitestでテストファーストで作る。
 
 > **注意**: 楽天レシピAPIのベースURL・認証方式(Referer要件)は、実装着手時点で公式ドキュメントでの最終確認が取れていない([技術スタック](tech-stack.md)の注記参照)。本節のエンドポイント名・パラメータは暫定とし、確認が取れた時点で修正する。
+>
+> **現状(2026-12-12)**: 楽天ウェブサービスの長期障害で`RAKUTEN_APP_ID`を未取得のため、外部API連携(`buildExternalKeywords`が空配列以外を返す場合の`fetchExternalCandidates`呼び出し)は一時保留。`RAKUTEN_APP_ID`が空文字の間は`fetchExternalCandidates`が常に空配列を返す設計のため、`wantsPreviousRecipes`(前回登録した料理)のみで動作する。
 
 ### `POST /api/mood-search`
 
