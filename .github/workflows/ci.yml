@@ -46,3 +46,10 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+      # テストが失敗・タイムアウトしてもafterEachの後始末が走らないことがあるため、
+      # 成否に関わらず残存テストユーザーを一括掃除する(scripts/cleanup-test-users.mjs参照)
+      - run: node scripts/cleanup-test-users.mjs
+        if: always()
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

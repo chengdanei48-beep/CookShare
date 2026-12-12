@@ -37,6 +37,7 @@
 - Phase 0で`.github/workflows/ci.yml`を作成し、PR作成時に`npm run lint`/`npm run typecheck`/`npm run build`/`npm run test`(Vitest)を自動実行する。
 - Playwright E2Eはテスト用Supabaseプロジェクト(またはローカルスタック)に対してCIジョブで`npx playwright test`を自動実行する(環境変数はGitHub Secretsに登録)。
 - Phase 9で、PR上でlint/typecheck/build/単体テスト/Playwright E2Eが全て自動実行され緑になることを確認する。
+- E2Eが作成するテストユーザー(`tests/helpers/testUsers.ts`の`uniqueTestEmail()`、`cookshare.*@example.com`形式)は各テストの`afterEach`で削除するが、テスト失敗時はこの後始末が走らないことがある。保険として、CIのe2eジョブ末尾で`scripts/cleanup-test-users.mjs`を`if: always()`で実行し、残存テストユーザーを一括掃除する(ローカルでは`npm run test:e2e:cleanup`で同様に掃除できる)。
 
 ## フェーズ一覧
 
