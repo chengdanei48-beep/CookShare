@@ -1,0 +1,54 @@
+import { test, expect, type Page } from "@playwright/test";
+import { uniqueTestEmail, deleteTestUserByEmail } from "./helpers/testUsers";
+
+let email: string | null = null;
+
+test.afterEach(async () => {
+  if (email) {
+    await deleteTestUserByEmail(email);
+    email = null;
+  }
+});
+
+async function signUp(page: Page, testEmail: string, password: string) {
+  await page.goto("/signup");
+  await page.getByLabel("メールアドレス").fill(testEmail);
+  await page.getByLabel("パスワード(8文字以上)").fill(password);
+  await page.getByRole("button", { name: "登録する" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+}
+
+test("「前回登録した料理」チェックで、自分の過去レシピが候補に表示される(F-009)", async ({ page }) => {
+  const password = "password123";
+  email = uniqueTestEmail("mood");
+  await signUp(page, email, password);
+
+  await page.getByRole("link", { name: "レシピを投稿する" }).click();
+  await page.getByLabel("タイトル").fill("鶏むね肉のソテー");
+  await page.getByLabel("材料名").fill("鶏むね肉");
+  await page.getByLabel("手順1").fill("焼く");
+  await page.getByRole("button", { name: "投稿する" }).click();
+  await expect(page).toHaveURL(/\/recipes\/([^/]+)\/edit$/);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "気分診断検索" }).click();
+  await expect(page).toHaveURL(/\/mood-search$/);
+
+  await page.getByLabel("前回登録した料理").check();
+  await page.getByRole("button", { name: "検索する" }).click();
+
+  await expect(page.getByRole("link", { name: "鶏むね肉のソテー" })).toBeVisible();
+  await page.getByRole("link", { name: "鶏むね肉のソテー" }).click();
+  await expect(page).toHaveURL(/\/recipes\/[^/]+$/);
+});
+
+test("何もチェックしないまま検索すると候補なしと表示される(F-009代替フロー)", async ({ page }) => {
+  const password = "password123";
+  email = uniqueTestEmail("moodEmpty");
+  await signUp(page, email, password);
+
+  await page.goto("/mood-search");
+  await page.getByRole("button", { name: "検索する" }).click();
+
+  await expect(page.getByText("候補が見つかりませんでした")).toBeVisible();
+});
