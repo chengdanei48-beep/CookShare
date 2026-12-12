@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.7(Phase 7: いいねの詳細を追記)
+- 版: 0.8(Phase 8: 気分診断検索の詳細を追記)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -30,7 +30,7 @@
 | `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006) |
 | `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
 | `/api/likes/:recipeId` | DELETE | いいね取り消し | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
-| `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+楽天レシピAPIの候補を返す) | F-009 | Phase 8 | 追記予定 |
+| `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+楽天レシピAPIの候補を返す) | F-009 | Phase 8 | [詳細](#気分診断検索phase-8-f-009-s-005) |
 
 各エンドポイントの詳細は、該当フェーズの実装直前にこのファイルへ追記する(リクエスト/レスポンスのスキーマ、エラーケース、認証要件)。
 
@@ -243,6 +243,89 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | 自分 | - | いいねボタンを表示しない | - |
 | 他人 | 未いいね | 「いいねする」+件数 | `addLike`でINSERTし、件数+1・ボタンが「いいね済み」に変わる |
 | 他人 | いいね済み | 「いいね済み」+件数 | `removeLike`でDELETEし、件数-1・ボタンが「いいねする」に変わる(冪等) |
+
+## 気分診断検索(Phase 8, F-009, S-005)
+
+唯一、クライアントに`RAKUTEN_APP_ID`を露出させないため、Supabaseクライアント直接呼び出しではなく**Next.jsのRoute Handler**(`app/api/mood-search/route.ts`)として実装する([技術スタック](tech-stack.md))。チェック項目の組み立て・絞り込み・候補のページングはDB・ネットワークに依存しない純粋関数(`lib/moodSearch.ts`)に分離し、Vitestでテストファーストで作る。
+
+> **注意**: 楽天レシピAPIのベースURL・認証方式(Referer要件)は、実装着手時点で公式ドキュメントでの最終確認が取れていない([技術スタック](tech-stack.md)の注記参照)。本節のエンドポイント名・パラメータは暫定とし、確認が取れた時点で修正する。
+
+### `POST /api/mood-search`
+
+- 呼び出し元: `/mood-search`(S-005、気分診断検索フォーム)
+- 権限: ログイン済みユーザーのみ(未ログインは401)
+
+#### リクエストボディ(JSON)
+
+| フィールド | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `wantsPreviousRecipes` | boolean | ○ | 「前回登録した料理」チェック |
+| `wantsHearty` | boolean | ○ | 「モリモリ食べたい」チェック |
+| `hasNoAppetite` | boolean | ○ | 「食欲が出ない」チェック |
+| `calorieLimit` | number \| null | ○ | 「ダイエット(カロリー制限)」チェック時の上限値(kcal)。未チェック時は`null` |
+| `cuisine` | `"japanese"` \| `"western"` \| `"chinese"` \| `null` | ○ | 「和食/洋食/中華」の選択。いずれもチェックなしは`null` |
+| `wantsRich` | boolean | ○ | 「こってり系」チェック |
+| `mainIngredient` | `"meat"` \| `"fish"` \| `null` | ○ | 「肉/魚」の選択。いずれもチェックなしは`null` |
+
+#### 検索条件の組み立て(`lib/moodSearch.ts`)
+
+| 関数 | 内容 |
+|---|---|
+| `filterByCalorieLimit(recipes, limit)` | `limit`が`null`なら絞り込まない。`limit`が指定されている場合、`calorie`が`limit`を超える(`calorie > limit`)候補を除外する。`calorie`が`null`(未入力)の候補は除外しない(判定不能なため) |
+| `buildExternalKeywords(input)` | `cuisine`・`wantsRich`・`mainIngredient`・`wantsHearty`・`hasNoAppetite`から、楽天レシピAPIのカテゴリ名マッチに使うキーワード配列を組み立てる。すべて未指定なら空配列(この場合は外部APIを呼ばない) |
+| `paginateCandidates(candidates, page, pageSize = 3)` | 候補配列を`pageSize`件ずつに分割し、`{ items, hasMore }`を返す。`hasMore`は次ページが存在するかどうか(「他の候補」ボタンの有効/無効に使う) |
+
+#### サーバー側の処理(`app/api/mood-search/route.ts`)
+
+1. 認証確認(未ログインは401)
+2. `wantsPreviousRecipes`が`true`の場合、ログインユーザーの`recipes`(`id`, `title`, `calorie`)を`posted_at`降順で取得し、`filterByCalorieLimit`で絞り込む。これを最優先候補として候補配列の先頭に積む
+3. `buildExternalKeywords(input)`が空配列でない場合、`server/moodSearch/rakuten.ts`経由で楽天レシピAPI(カテゴリ一覧→該当カテゴリのランキング)を呼び出し、正規化した候補(`id`, `title`, `url`)を候補配列の末尾に積む。空配列の場合は外部APIを呼ばない
+4. 候補配列全体(ページングはクライアント側)をレスポンスとして返す
+
+#### レスポンス(200)
+
+```json
+{
+  "candidates": [
+    { "source": "own", "id": "<recipe-uuid>", "title": "<タイトル>", "url": "/recipes/<recipe-uuid>" },
+    { "source": "external", "id": "<rakuten-id>", "title": "<タイトル>", "url": "<楽天レシピの詳細URL>" }
+  ]
+}
+```
+
+- `candidates`が空配列の場合、画面側は「候補が見つかりませんでした」を表示する
+
+#### エラーケース
+
+| ケース | レスポンス | 画面表示 |
+|---|---|---|
+| 未ログイン | 401 | ログイン画面へリダイレクト(middlewareで到達しないため通常発生しない) |
+| 楽天レシピAPIがタイムアウト(5秒)・エラーを返す | 200(外部候補のみ空で返す。`wantsPreviousRecipes`の候補があれば表示される) | 外部候補が無い旨は表示せず、取得できた候補のみ表示 |
+| リクエストボディが不正 | 400 | 「検索条件が正しくありません」 |
+
+### 候補タイトルクリック時の遷移
+
+- `source: "own"` → `url`(`/recipes/:id`、S-002)へ遷移
+- `source: "external"` → `url`(楽天レシピの外部詳細ページ)へ新しいタブで遷移
+
+### チェック組み合わせ×結果件数のデシジョンテーブル
+
+| `wantsPreviousRecipes` | その他のチェック | 想定結果件数 | 画面の挙動 |
+|---|---|---|---|
+| true | なし | 自分の過去レシピのみ(0件の場合あり) | 0件なら「候補が見つかりませんでした」。1〜3件なら1ページのみ(「他の候補」は無効)。4件以上なら「他の候補」が有効 |
+| false | あり(例: 和食+肉) | 楽天レシピAPIの候補のみ | 同上(件数に応じて「他の候補」の有効/無効が変わる) |
+| true | あり | 自分の過去レシピ+楽天レシピAPIの候補(自分の候補が優先的に先頭) | 同上 |
+| false | なし | 候補なし(外部APIを呼ばない) | 「候補が見つかりませんでした」 |
+
+### 境界値テスト(カロリー上限)
+
+| `calorieLimit` | レシピの`calorie` | 期待結果 |
+|---|---|---|
+| 1500 | 1499(上限未満) | 候補に含む |
+| 1500 | 1500(上限と同値、境界) | 候補に含む |
+| 1500 | 1501(上限+1) | 候補から除外 |
+| 1500 | `null`(未入力) | 候補に含む(判定不能なため除外しない) |
+| `null`(チェックなし) | 任意 | 絞り込みなし(全件候補に含む) |
 
 ## 関連ドキュメント
 

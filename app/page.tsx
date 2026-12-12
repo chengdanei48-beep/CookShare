@@ -47,6 +47,9 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
       <p>
         <Link href="/favorites">お気に入り一覧</Link>
       </p>
+      <p>
+        <Link href="/mood-search">気分診断検索</Link>
+      </p>
       <form action={logout}>
         <button type="submit">ログアウト</button>
       </form>
