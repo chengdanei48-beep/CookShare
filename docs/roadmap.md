@@ -30,7 +30,7 @@
 ## 性能テスト
 
 - **各フェーズ内の軽量確認**: カレンダー表示(Phase 4、件数が多い月)、気分診断検索(Phase 8、外部API呼び出しの応答時間・タイムアウト処理)は実装直後に軽く確認する。
-- **Phase 9での通し確認**: Lighthouse CIでページ表示性能(マイページ・レシピ詳細・気分診断検索)、`autocannon`/`k6`で`/api/mood-search`・`/api/recipes`の応答時間・簡易負荷、`recipes.user_id`・`recipes.posted_at`等のインデックス確認。
+- **Phase 9での通し確認**: Lighthouse CIでページ表示性能(マイページ・レシピ詳細・気分診断検索)、`autocannon`/`k6`で`/api/mood-search`・`/api/recipes`の応答時間・簡易負荷、`recipes.user_id`・`recipes.posted_at`等のインデックス確認。結果は[性能確認](performance.md)参照。
 
 ## CI(Playwright E2Eの自動実行)
 

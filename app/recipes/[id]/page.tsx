@@ -14,23 +14,31 @@ import { removeLike } from "@/server/likes/remove";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
-  const recipe = await getRecipeDetail(id);
+  const supabase = await createClient();
+  const [recipe, { data: userData }] = await Promise.all([
+    getRecipeDetail(id),
+    supabase.auth.getUser(),
+  ]);
   if (!recipe) {
     notFound();
   }
 
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
   const userId = userData.user?.id;
   const isOwner = userId === recipe.user_id;
 
   let favorited = false;
+  let likeInfo = null;
   if (userId) {
-    await recordRecipeView(userId, id);
-    favorited = await isFavorite(userId, id);
+    const [, isFavoriteResult, likeInfoResult] = await Promise.all([
+      recordRecipeView(userId, id),
+      isFavorite(userId, id),
+      isOwner ? Promise.resolve(null) : getLikeInfo(userId, id),
+    ]);
+    favorited = isFavoriteResult;
+    likeInfo = likeInfoResult;
+  } else if (!isOwner) {
+    likeInfo = await getLikeInfo(null, id);
   }
-
-  const likeInfo = isOwner ? null : await getLikeInfo(userId ?? null, id);
 
   const addFavoriteForId = addFavorite.bind(null, id);
   const removeFavoriteForId = removeFavorite.bind(null, id);

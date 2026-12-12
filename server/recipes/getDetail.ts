@@ -23,17 +23,12 @@ export type RecipeDetailView = {
 export async function getRecipeDetail(recipeId: string): Promise<RecipeDetailView | null> {
   const supabase = await createClient();
 
-  const { data: recipe } = await supabase
-    .from("recipes")
-    .select("id, user_id, title, cooking_time, calorie, reason, image_url")
-    .eq("id", recipeId)
-    .maybeSingle();
-
-  if (!recipe) {
-    return null;
-  }
-
-  const [{ data: ingredients }, { data: steps }, { data: comments }] = await Promise.all([
+  const [{ data: recipe }, { data: ingredients }, { data: steps }, { data: comments }] = await Promise.all([
+    supabase
+      .from("recipes")
+      .select("id, user_id, title, cooking_time, calorie, reason, image_url")
+      .eq("id", recipeId)
+      .maybeSingle(),
     supabase
       .from("ingredients")
       .select("name, amount")
@@ -50,6 +45,10 @@ export async function getRecipeDetail(recipeId: string): Promise<RecipeDetailVie
       .eq("recipe_id", recipeId)
       .order("created_at", { ascending: true }),
   ]);
+
+  if (!recipe) {
+    return null;
+  }
 
   let imageSignedUrl: string | null = null;
   if (recipe.image_url) {
