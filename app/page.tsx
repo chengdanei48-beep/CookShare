@@ -40,65 +40,70 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
 
   return (
     <>
-      <p>{user.email}でログイン中です</p>
-      <p>
-        <Link href="/recipes/new">レシピを投稿する</Link>
-      </p>
-      <p>
-        <Link href="/favorites">お気に入り一覧</Link>
-      </p>
-      <p>
-        <Link href="/mood-search">気分診断検索</Link>
-      </p>
-      <form action={logout}>
-        <button type="submit">ログアウト</button>
-      </form>
+      <div className="card">
+        <div className="topbar-row">
+          <p>{user.email}でログイン中です</p>
+          <form action={logout}>
+            <button type="submit">ログアウト</button>
+          </form>
+        </div>
+        <div className="nav-links">
+          <Link href="/recipes/new" className="btn small">
+            レシピを投稿する
+          </Link>
+          <Link href="/favorites">お気に入り一覧</Link>
+          <Link href="/mood-search">気分診断検索</Link>
+        </div>
+      </div>
 
-      <h2>
-        {year}年{month}月
-      </h2>
-      <nav>
-        <Link href={`/?year=${prev.year}&month=${prev.month}`}>◀ 前月</Link>{" "}
-        <Link href={`/?year=${next.year}&month=${next.month}`}>翌月 ▶</Link>
-      </nav>
+      <div className="card">
+        <h2>
+          {year}年{month}月
+        </h2>
+        <nav className="calendar-nav">
+          <Link href={`/?year=${prev.year}&month=${prev.month}`}>◀ 前月</Link>{" "}
+          <Link href={`/?year=${next.year}&month=${next.month}`}>翌月 ▶</Link>
+        </nav>
 
-      <table>
-        <thead>
-          <tr>
-            {WEEKDAY_LABELS.map((label) => (
-              <th key={label}>{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week, weekIndex) => (
-            <tr key={weekIndex}>
-              {week.map((cell) => {
-                const day = cell.inCurrentMonth ? dayRecipes.get(cell.dateKey) : undefined;
-                return (
-                  <td key={cell.dateKey}>
-                    {day ? (
-                      <Link
-                        href={
-                          day.recipes.length === 1
-                            ? `/recipes/${day.recipes[0].id}`
-                            : `/calendar/${cell.dateKey}`
-                        }
-                      >
-                        {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
-                      </Link>
-                    ) : (
-                      <span>{cell.day}</span>
-                    )}
-                  </td>
-                );
-              })}
+        <table className="calendar-table">
+          <thead>
+            <tr>
+              {WEEKDAY_LABELS.map((label) => (
+                <th key={label}>{label}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((week, weekIndex) => (
+              <tr key={weekIndex}>
+                {week.map((cell) => {
+                  const day = cell.inCurrentMonth ? dayRecipes.get(cell.dateKey) : undefined;
+                  return (
+                    <td key={cell.dateKey}>
+                      {day ? (
+                        <Link
+                          href={
+                            day.recipes.length === 1
+                              ? `/recipes/${day.recipes[0].id}`
+                              : `/calendar/${cell.dateKey}`
+                          }
+                          className={day.viewed ? "viewed" : undefined}
+                        >
+                          {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
+                        </Link>
+                      ) : (
+                        <span>{cell.day}</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <section>
+      <div className="card">
         <h2>レシピ検索</h2>
         <form>
           <label htmlFor="keyword">キーワード</label>
@@ -109,7 +114,7 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
         </form>
 
         {searchResults && (
-          <ul>
+          <ul className="search-results">
             {searchResults.length === 0 ? (
               <li>該当するレシピが見つかりませんでした</li>
             ) : (
@@ -121,9 +126,11 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
             )}
           </ul>
         )}
-      </section>
+      </div>
 
-      <OtherUsersList users={otherUsers} />
+      <div className="card">
+        <OtherUsersList users={otherUsers} />
+      </div>
     </>
   );
 }

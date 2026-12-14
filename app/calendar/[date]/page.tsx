@@ -21,14 +21,21 @@ export default async function DayRecipesPage({ params }: PageProps<"/calendar/[d
 
   return (
     <main>
-      <h1>{date}のレシピ</h1>
-      <ul>
-        {(recipes ?? []).map((recipe) => (
-          <li key={recipe.id}>
-            <Link href={`/recipes/${recipe.id}`}>{recipe.title}</Link>
-          </li>
-        ))}
-      </ul>
+      <div className="card">
+        <h1>{date}のレシピ</h1>
+        <ul className="search-results">
+          {(recipes ?? []).map((recipe) => (
+            <li key={recipe.id}>
+              <Link href={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link href="/" className="btn secondary">
+            ← マイページへ戻る
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }

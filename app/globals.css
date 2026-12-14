@@ -86,6 +86,162 @@ button:disabled {
   border: 1px solid var(--color-primary);
 }
 
+.btn.small,
+button.small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.topbar-row p {
+  margin: 0;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.calendar-nav {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.calendar-table th {
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--color-text-muted);
+  padding: 4px 0;
+}
+
+.calendar-table td {
+  padding: 3px;
+  font-size: 0.85rem;
+  vertical-align: top;
+}
+
+.calendar-table td a {
+  display: block;
+  border-radius: 8px;
+  padding: 6px 2px;
+  border: 1px solid var(--color-border);
+  background: #fff8ec;
+  color: var(--color-text);
+}
+
+.calendar-table td a:hover {
+  background: #ffefd4;
+  text-decoration: none;
+}
+
+.calendar-table td a.viewed {
+  background: #f1ede6;
+  color: var(--color-text-muted);
+}
+
+.user-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+.user-chip:hover {
+  background: #fff3e4;
+  text-decoration: none;
+}
+
+.search-results {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.search-results li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.search-results li:last-child {
+  border-bottom: none;
+}
+
+.recipe-photo {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #ffd38a, #ff9f68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  margin-bottom: 12px;
+}
+
+.recipe-photo-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+
+.stars {
+  color: var(--color-mark);
+  font-weight: bold;
+}
+
+.comment-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.comment-list li {
+  border-top: 1px solid var(--color-border);
+  padding: 10px 0;
+}
+
+.comment-list li:first-child {
+  border-top: none;
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0 0;
+}
+
 input[type="text"],
 input[type="number"],
 input[type="email"],
