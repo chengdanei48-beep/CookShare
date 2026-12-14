@@ -14,7 +14,7 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           // Server Componentから呼ばれた場合はクッキーを書き込めないため無視する
-          // (セッション更新はmiddleware.tsで行う)
+          // (セッション更新はproxy.tsで行う)
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options),
