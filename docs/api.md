@@ -73,7 +73,7 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 
 ### セッション管理
 
-- `middleware.ts`で`supabase.auth.getUser()`を呼び、トークンが期限切れの場合にリフレッシュしたクッキーをレスポンスへ反映する(`@supabase/ssr`の標準パターン)。
+- `proxy.ts`(Next.js 16の`middleware.ts`後継規約)で`supabase.auth.getUser()`を呼び、トークンが期限切れの場合にリフレッシュしたクッキーをレスポンスへ反映する(`@supabase/ssr`の標準パターン)。
 - 未ログイン状態で`/`等の保護対象パスにアクセスした場合は`/login`へリダイレクトする。`/login`・`/signup`は未ログインでもアクセス可能。
 
 ## レシピ投稿(Phase 3, F-002, S-003)

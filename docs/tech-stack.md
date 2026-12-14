@@ -44,7 +44,7 @@ Phase 3以降、Server Actions・Supabase操作が増えることを見据え、
 | `app/` | 画面(ページ・レイアウト)のみ。Server Actionsは`server/`からimportして使う |
 | `server/` | バックエンド処理本体(Server Actions、Supabaseサーバークライアント経由のDB/Auth操作) |
 | `lib/` | フロントエンド・両方で使う共有コード(ブラウザ用Supabaseクライアント、入力検証などの純粋関数) |
-| `middleware.ts` | Next.jsの規約上ルート直下必須のため、セッションリフレッシュ処理もここに置く(例外) |
+| `proxy.ts` | Next.jsの規約上ルート直下必須のため、セッションリフレッシュ処理もここに置く(例外。Next.js 16の`middleware.ts`は非推奨のため`proxy.ts`規約を採用) |
 
 ## 今後の確認事項
 
