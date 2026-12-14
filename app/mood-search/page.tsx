@@ -12,10 +12,14 @@ export default async function MoodSearchPage() {
 
   return (
     <main>
-      <h1>気分診断検索</h1>
-      <MoodSearchForm />
+      <div className="card">
+        <h1>気分診断検索</h1>
+        <MoodSearchForm />
+      </div>
       <p>
-        <Link href="/">マイページへ戻る</Link>
+        <Link href="/" className="btn secondary">
+          ← マイページへ戻る
+        </Link>
       </p>
     </main>
   );

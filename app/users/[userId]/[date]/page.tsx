@@ -23,17 +23,21 @@ export default async function OtherUserDayRecipesPage({
 
   return (
     <main>
-      <h1>{date}のレシピ</h1>
-      <ul>
-        {(recipes ?? []).map((recipe) => (
-          <li key={recipe.id}>
-            <Link href={`/recipes/${recipe.id}`}>{recipe.title}</Link>
-          </li>
-        ))}
-      </ul>
-      <p>
-        <Link href={`/users/${userId}`}>カレンダーへ戻る</Link>
-      </p>
+      <div className="card">
+        <h1>{date}のレシピ</h1>
+        <ul className="search-results">
+          {(recipes ?? []).map((recipe) => (
+            <li key={recipe.id}>
+              <Link href={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link href={`/users/${userId}`} className="btn secondary">
+            ← カレンダーへ戻る
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }
