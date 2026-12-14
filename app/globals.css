@@ -92,6 +92,48 @@ button.small {
   font-size: 0.85rem;
 }
 
+.btn.danger,
+button.danger {
+  background: #c0392b;
+}
+
+.btn.danger:hover,
+button.danger:hover {
+  background: #a5301f;
+}
+
+fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin: 16px 0;
+}
+
+legend {
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: var(--color-text-muted);
+}
+
+.ingredient-row {
+  display: flex;
+  gap: 12px;
+}
+
+.ingredient-row > div {
+  flex: 1;
+}
+
+input[type="file"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
 .topbar-row {
   display: flex;
   align-items: center;
