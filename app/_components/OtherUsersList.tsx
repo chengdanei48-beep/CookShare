@@ -8,10 +8,12 @@ export default function OtherUsersList({ users }: { users: OtherUser[] }) {
       {users.length === 0 ? (
         <p>他のユーザーはまだいません</p>
       ) : (
-        <ul>
+        <ul className="user-list">
           {users.map((otherUser) => (
             <li key={otherUser.id}>
-              <Link href={`/users/${otherUser.id}`}>{otherUser.nickname}</Link>
+              <Link href={`/users/${otherUser.id}`} className="user-chip">
+                {otherUser.nickname}
+              </Link>
             </li>
           ))}
         </ul>
