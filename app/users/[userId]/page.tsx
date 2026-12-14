@@ -46,56 +46,63 @@ export default async function OtherUserCalendarPage({
 
   return (
     <main>
-      <h1>{profile.nickname}さんのレシピカレンダー</h1>
-      <p>
-        <Link href="/">マイページへ</Link>
-      </p>
+      <div className="card">
+        <h1>{profile.nickname}さんのレシピカレンダー</h1>
+        <p>
+          <Link href="/" className="btn secondary">
+            ← マイページへ
+          </Link>
+        </p>
 
-      <h2>
-        {year}年{month}月
-      </h2>
-      <nav>
-        <Link href={`/users/${userId}?year=${prev.year}&month=${prev.month}`}>◀ 前月</Link>{" "}
-        <Link href={`/users/${userId}?year=${next.year}&month=${next.month}`}>翌月 ▶</Link>
-      </nav>
+        <h2>
+          {year}年{month}月
+        </h2>
+        <nav className="calendar-nav">
+          <Link href={`/users/${userId}?year=${prev.year}&month=${prev.month}`}>◀ 前月</Link>{" "}
+          <Link href={`/users/${userId}?year=${next.year}&month=${next.month}`}>翌月 ▶</Link>
+        </nav>
 
-      <table>
-        <thead>
-          <tr>
-            {WEEKDAY_LABELS.map((label) => (
-              <th key={label}>{label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week, weekIndex) => (
-            <tr key={weekIndex}>
-              {week.map((cell) => {
-                const day = cell.inCurrentMonth ? dayRecipes.get(cell.dateKey) : undefined;
-                return (
-                  <td key={cell.dateKey}>
-                    {day ? (
-                      <Link
-                        href={
-                          day.recipes.length === 1
-                            ? `/recipes/${day.recipes[0].id}`
-                            : `/users/${userId}/${cell.dateKey}`
-                        }
-                      >
-                        {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
-                      </Link>
-                    ) : (
-                      <span>{cell.day}</span>
-                    )}
-                  </td>
-                );
-              })}
+        <table className="calendar-table">
+          <thead>
+            <tr>
+              {WEEKDAY_LABELS.map((label) => (
+                <th key={label}>{label}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((week, weekIndex) => (
+              <tr key={weekIndex}>
+                {week.map((cell) => {
+                  const day = cell.inCurrentMonth ? dayRecipes.get(cell.dateKey) : undefined;
+                  return (
+                    <td key={cell.dateKey}>
+                      {day ? (
+                        <Link
+                          href={
+                            day.recipes.length === 1
+                              ? `/recipes/${day.recipes[0].id}`
+                              : `/users/${userId}/${cell.dateKey}`
+                          }
+                          className={day.viewed ? "viewed" : undefined}
+                        >
+                          {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
+                        </Link>
+                      ) : (
+                        <span>{cell.day}</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <OtherUsersList users={otherUsers} />
+      <div className="card">
+        <OtherUsersList users={otherUsers} />
+      </div>
     </main>
   );
 }

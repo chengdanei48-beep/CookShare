@@ -116,6 +116,52 @@ legend {
   color: var(--color-text-muted);
 }
 
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.checkbox-group input {
+  width: auto;
+}
+
+.candidate-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.candidate-card {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+  color: var(--color-text);
+}
+
+.candidate-card:hover {
+  background: #fff3e4;
+  text-decoration: none;
+}
+
 .ingredient-row {
   display: flex;
   gap: 12px;
