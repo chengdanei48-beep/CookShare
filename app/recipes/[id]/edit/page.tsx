@@ -44,7 +44,9 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
         }}
         deleteSlot={
           <form action={boundDelete}>
-            <button type="submit">削除する</button>
+            <button type="submit" className="btn danger small">
+              削除する
+            </button>
           </form>
         }
       />

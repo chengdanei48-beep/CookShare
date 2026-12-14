@@ -51,7 +51,7 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
   const saved = state && "success" in state && state.success;
 
   return (
-    <>
+    <div className="card">
       <form action={formAction}>
         <div>
           <label htmlFor="title">タイトル</label>
@@ -69,25 +69,30 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
         <fieldset>
           <legend>材料</legend>
           {ingredients.map((ingredient, index) => (
-            <div key={index}>
-              <label htmlFor={`ingredientName-${index}`}>材料名</label>
-              <input
-                id={`ingredientName-${index}`}
-                name="ingredientName"
-                type="text"
-                defaultValue={ingredient.name}
-              />
-              <label htmlFor={`ingredientAmount-${index}`}>量</label>
-              <input
-                id={`ingredientAmount-${index}`}
-                name="ingredientAmount"
-                type="text"
-                defaultValue={ingredient.amount}
-              />
+            <div className="ingredient-row" key={index}>
+              <div>
+                <label htmlFor={`ingredientName-${index}`}>材料名</label>
+                <input
+                  id={`ingredientName-${index}`}
+                  name="ingredientName"
+                  type="text"
+                  defaultValue={ingredient.name}
+                />
+              </div>
+              <div>
+                <label htmlFor={`ingredientAmount-${index}`}>量</label>
+                <input
+                  id={`ingredientAmount-${index}`}
+                  name="ingredientAmount"
+                  type="text"
+                  defaultValue={ingredient.amount}
+                />
+              </div>
             </div>
           ))}
           <button
             type="button"
+            className="btn secondary small"
             onClick={() => setIngredients((prev) => [...prev, { name: "", amount: "" }])}
           >
             材料を追加
@@ -102,7 +107,11 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
               <input id={`step-${index}`} name="step" type="text" defaultValue={step} />
             </div>
           ))}
-          <button type="button" onClick={() => setSteps((prev) => [...prev, ""])}>
+          <button
+            type="button"
+            className="btn secondary small"
+            onClick={() => setSteps((prev) => [...prev, ""])}
+          >
             手順を追加
           </button>
         </fieldset>
@@ -154,11 +163,13 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
         )}
         {saved && <p role="status">保存しました</p>}
 
-        <button type="submit" disabled={isPending}>
-          {submitLabel}
-        </button>
+        <p>
+          <button type="submit" disabled={isPending} className="btn">
+            {submitLabel}
+          </button>
+        </p>
       </form>
       {deleteSlot}
-    </>
+    </div>
   );
 }
