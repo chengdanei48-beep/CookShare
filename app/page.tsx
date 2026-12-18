@@ -88,11 +88,15 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
                               : `/calendar/${cell.dateKey}`
                           }
                           className={day.viewed ? "viewed" : undefined}
+                          aria-label={`${cell.day}日${day.viewed ? "(閲覧済み)" : "(投稿あり)"}`}
                         >
-                          {cell.day}日{day.viewed ? "(閲覧済み)" : "(投稿あり)"}
+                          {cell.day}
+                          <span className="calendar-mark" aria-hidden="true" />
                         </Link>
                       ) : (
-                        <span>{cell.day}</span>
+                        <span className={cell.inCurrentMonth ? undefined : "other-month"}>
+                          {cell.day}
+                        </span>
                       )}
                     </td>
                   );

@@ -11,6 +11,7 @@ export type RecipeDetailView = {
   id: string;
   user_id: string;
   title: string;
+  posted_at: string;
   cooking_time: number | null;
   calorie: number | null;
   reason: string | null;
@@ -26,7 +27,7 @@ export async function getRecipeDetail(recipeId: string): Promise<RecipeDetailVie
   const [{ data: recipe }, { data: ingredients }, { data: steps }, { data: comments }] = await Promise.all([
     supabase
       .from("recipes")
-      .select("id, user_id, title, cooking_time, calorie, reason, image_url")
+      .select("id, user_id, title, posted_at, cooking_time, calorie, reason, image_url")
       .eq("id", recipeId)
       .maybeSingle(),
     supabase

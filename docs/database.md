@@ -1,7 +1,7 @@
 # CookShare データベース設計
 
 - 作成日: 2026-12-09
-- 版: 1.6
+- 版: 1.7
 - 関連: [要件定義書](requirements.md)、[技術スタック](tech-stack.md)(Supabase/PostgreSQL)
 
 [requirements.md](requirements.md) の「7. データ要件」の詳細版。[技術スタック](tech-stack.md)でSupabase Authを採用するため、認証情報はSupabase管理の`auth.users`に委ね、アプリ側の`profiles`テーブルで紐づける構成とする。
@@ -10,6 +10,7 @@
 > **変更(v1.4)**: Phase 1(本実装)でマイグレーション(`supabase/migrations/`)として実体化。頻繁に絞り込む列へのインデックスを追加。
 > **変更(v1.5)**: Phase 3でレシピ画像用のSupabase Storageバケット`recipe-images`とそのポリシーを追加(下記「Storageポリシー方針」)。
 > **変更(v1.6)**: Phase 3のRLS検証で、`service_role`にも`GRANT`権限が漏れていたことが判明し修正(下記の注意参照)。
+> **変更(v1.7、2026-12-18)**: `recipes.posted_at`をS-003の投稿日入力欄から明示的に設定するよう変更(過去日の投稿・編集に対応)。
 
 ## ER図
 
@@ -118,7 +119,7 @@ Supabase Authが自動管理するテーブル。アプリ側では直接操作�
 | id | uuid | PK, DEFAULT gen_random_uuid() | レシピID |
 | user_id | uuid | FK → profiles.id, NOT NULL | 投稿者 |
 | title | varchar(100) | NOT NULL | タイトル |
-| posted_at | date | NOT NULL, DEFAULT now() | 投稿日(カレンダー表示に使用。同一日に複数件可) |
+| posted_at | date | NOT NULL, DEFAULT now() | 投稿日(カレンダー表示に使用。同一日に複数件可)。`DEFAULT now()`は投稿フォーム未入力時の保険で、通常はS-003の投稿日入力欄(今日がデフォルト、過去日に変更可)の値をアプリ側から明示的に設定する(2026-12-18〜) |
 | cooking_time | int | NULL | 調理時間(分) |
 | calorie | int | NULL | 1食あたりのカロリー(kcal)。気分診断検索(F-009)のダイエット(カロリー制限)の絞り込みと、レシピ詳細(S-002)の常時表示に使用 |
 | image_url | varchar | NULL | 画像URL(Supabase Storage、5MB以下) |

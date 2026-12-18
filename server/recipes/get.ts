@@ -4,6 +4,7 @@ export type RecipeDetail = {
   id: string;
   user_id: string;
   title: string;
+  posted_at: string;
   cooking_time: number | null;
   calorie: number | null;
   reason: string | null;
@@ -17,7 +18,7 @@ export async function getRecipeForEdit(recipeId: string): Promise<RecipeDetail |
 
   const { data: recipe } = await supabase
     .from("recipes")
-    .select("id, user_id, title, cooking_time, calorie, reason, image_url")
+    .select("id, user_id, title, posted_at, cooking_time, calorie, reason, image_url")
     .eq("id", recipeId)
     .maybeSingle();
 

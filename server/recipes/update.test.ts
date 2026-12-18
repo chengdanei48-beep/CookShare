@@ -62,6 +62,7 @@ beforeEach(() => {
 const validForm = () =>
   formDataOf([
     ["title", "カレー(改)"],
+    ["postedDate", "2020-01-01"],
     ["ingredientName", "にんじん"],
     ["step", "切る"],
   ]);
@@ -76,7 +77,7 @@ describe("updateRecipe 許可マトリクス", () => {
 
     expect(result).toEqual({ success: true });
     expect(recipesUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "カレー(改)" }),
+      expect.objectContaining({ title: "カレー(改)", posted_at: "2020-01-01" }),
     );
   });
 

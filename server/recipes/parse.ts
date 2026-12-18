@@ -3,11 +3,13 @@ import {
   validateImageSize,
   validateIngredients,
   validateSteps,
+  validatePostedDate,
   type IngredientInput,
 } from "@/lib/validation/recipe";
 
 export type ParsedRecipeForm = {
   title: string;
+  postedDate: string;
   cookingTime: number | null;
   calorie: number | null;
   reason: string | null;
@@ -25,8 +27,9 @@ function toNullableInt(value: FormDataEntryValue | null): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-export function parseRecipeForm(formData: FormData): ParseResult {
+export function parseRecipeForm(formData: FormData, todayDateKey: string): ParseResult {
   const title = String(formData.get("title") ?? "");
+  const postedDate = String(formData.get("postedDate") ?? "");
   const cookingTime = toNullableInt(formData.get("cookingTime"));
   const calorie = toNullableInt(formData.get("calorie"));
   const reason = String(formData.get("reason") ?? "").trim() || null;
@@ -48,6 +51,9 @@ export function parseRecipeForm(formData: FormData): ParseResult {
   const titleResult = validateTitle(title);
   if (!titleResult.valid) return { ok: false, error: titleResult.error };
 
+  const postedDateResult = validatePostedDate(postedDate, todayDateKey);
+  if (!postedDateResult.valid) return { ok: false, error: postedDateResult.error };
+
   const ingredientsResult = validateIngredients(ingredientNames.map((name, i) => ({
     name,
     amount: ingredientAmounts[i] ?? "",
@@ -64,6 +70,6 @@ export function parseRecipeForm(formData: FormData): ParseResult {
 
   return {
     ok: true,
-    data: { title, cookingTime, calorie, reason, ingredients, steps, image },
+    data: { title, postedDate, cookingTime, calorie, reason, ingredients, steps, image },
   };
 }

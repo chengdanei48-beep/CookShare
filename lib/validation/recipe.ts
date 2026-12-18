@@ -34,3 +34,19 @@ export function validateSteps(steps: string[]): ValidationResult {
   }
   return { valid: true };
 }
+
+export function validatePostedDate(value: string, todayDateKey: string): ValidationResult {
+  if (value.trim() === "") {
+    return { valid: false, error: "投稿日を入力してください" };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return { valid: false, error: "投稿日の形式が正しくありません" };
+  }
+  if (Number.isNaN(new Date(`${value}T00:00:00Z`).getTime())) {
+    return { valid: false, error: "投稿日の形式が正しくありません" };
+  }
+  if (value > todayDateKey) {
+    return { valid: false, error: "未来の日付は選択できません" };
+  }
+  return { valid: true };
+}
