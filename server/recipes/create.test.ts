@@ -63,6 +63,7 @@ describe("createRecipe", () => {
   it("正しい入力でrecipes/ingredients/stepsにINSERTし、編集画面へリダイレクトする", async () => {
     const formData = formDataOf([
       ["title", "カレー"],
+      ["postedDate", "2020-01-01"],
       ["ingredientName", "にんじん"],
       ["step", "切る"],
     ]);
@@ -70,7 +71,7 @@ describe("createRecipe", () => {
     await createRecipe(null, formData);
 
     expect(recipesInsert).toHaveBeenCalledWith(
-      expect.objectContaining({ user_id: "user-1", title: "カレー" }),
+      expect.objectContaining({ user_id: "user-1", title: "カレー", posted_at: "2020-01-01" }),
     );
     expect(ingredientsInsert).toHaveBeenCalled();
     expect(stepsInsert).toHaveBeenCalled();
@@ -81,6 +82,7 @@ describe("createRecipe", () => {
     getUser.mockResolvedValue({ data: { user: null } });
     const formData = formDataOf([
       ["title", "カレー"],
+      ["postedDate", "2020-01-01"],
       ["ingredientName", "にんじん"],
       ["step", "切る"],
     ]);

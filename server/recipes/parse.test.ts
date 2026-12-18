@@ -9,14 +9,18 @@ function formDataOf(entries: [string, string | File][]) {
   return formData;
 }
 
+const TODAY = "2026-12-18";
+
 describe("parseRecipeForm", () => {
   it("タイトル未入力はエラー", () => {
     const result = parseRecipeForm(
       formDataOf([
         ["title", ""],
+        ["postedDate", TODAY],
         ["ingredientName", "にんじん"],
         ["step", "切る"],
       ]),
+      TODAY,
     );
     expect(result).toEqual({ ok: false, error: "タイトルは1〜100文字で入力してください" });
   });
@@ -25,9 +29,11 @@ describe("parseRecipeForm", () => {
     const result = parseRecipeForm(
       formDataOf([
         ["title", "カレー"],
+        ["postedDate", TODAY],
         ["ingredientName", "  "],
         ["step", "切る"],
       ]),
+      TODAY,
     );
     expect(result).toEqual({ ok: false, error: "材料を1つ以上入力してください" });
   });
@@ -36,9 +42,11 @@ describe("parseRecipeForm", () => {
     const result = parseRecipeForm(
       formDataOf([
         ["title", "カレー"],
+        ["postedDate", TODAY],
         ["ingredientName", "にんじん"],
         ["step", "  "],
       ]),
+      TODAY,
     );
     expect(result).toEqual({ ok: false, error: "手順を1つ以上入力してください" });
   });
@@ -49,18 +57,49 @@ describe("parseRecipeForm", () => {
     });
     const formData = formDataOf([
       ["title", "カレー"],
+      ["postedDate", TODAY],
       ["ingredientName", "にんじん"],
       ["step", "切る"],
     ]);
     formData.set("image", bigFile);
-    const result = parseRecipeForm(formData);
+    const result = parseRecipeForm(formData, TODAY);
     expect(result).toEqual({ ok: false, error: "画像は5MB以下にしてください" });
+  });
+
+  it("投稿日が未来日はエラー", () => {
+    const result = parseRecipeForm(
+      formDataOf([
+        ["title", "カレー"],
+        ["postedDate", "2026-12-19"],
+        ["ingredientName", "にんじん"],
+        ["step", "切る"],
+      ]),
+      TODAY,
+    );
+    expect(result).toEqual({ ok: false, error: "未来の日付は選択できません" });
+  });
+
+  it("投稿日が過去日は解析結果に反映される", () => {
+    const result = parseRecipeForm(
+      formDataOf([
+        ["title", "カレー"],
+        ["postedDate", "2026-12-01"],
+        ["ingredientName", "にんじん"],
+        ["step", "切る"],
+      ]),
+      TODAY,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.postedDate).toBe("2026-12-01");
+    }
   });
 
   it("正しい入力は解析結果を返す", () => {
     const result = parseRecipeForm(
       formDataOf([
         ["title", "カレー"],
+        ["postedDate", TODAY],
         ["cookingTime", "30"],
         ["calorie", "500"],
         ["reason", "簡単だから"],
@@ -70,11 +109,13 @@ describe("parseRecipeForm", () => {
         ["step", "野菜を切る"],
         ["step", "煮込む"],
       ]),
+      TODAY,
     );
     expect(result).toEqual({
       ok: true,
       data: {
         title: "カレー",
+        postedDate: TODAY,
         cookingTime: 30,
         calorie: 500,
         reason: "簡単だから",
@@ -89,9 +130,11 @@ describe("parseRecipeForm", () => {
     const result = parseRecipeForm(
       formDataOf([
         ["title", "カレー"],
+        ["postedDate", TODAY],
         ["ingredientName", "にんじん"],
         ["step", "切る"],
       ]),
+      TODAY,
     );
     expect(result.ok).toBe(true);
     if (result.ok) {

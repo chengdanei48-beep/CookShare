@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase";
+import { toDateKey } from "@/lib/calendar";
 import { parseRecipeForm } from "./parse";
 import type { RecipeActionState } from "./types";
 
@@ -9,11 +10,14 @@ export async function createRecipe(
   _prevState: RecipeActionState,
   formData: FormData,
 ): Promise<RecipeActionState> {
-  const parsed = parseRecipeForm(formData);
+  const now = new Date();
+  const todayDateKey = toDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const parsed = parseRecipeForm(formData, todayDateKey);
   if (!parsed.ok) {
     return { error: parsed.error };
   }
-  const { title, cookingTime, calorie, reason, ingredients, steps, image } = parsed.data;
+  const { title, postedDate, cookingTime, calorie, reason, ingredients, steps, image } =
+    parsed.data;
 
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
@@ -39,6 +43,7 @@ export async function createRecipe(
     .insert({
       user_id: userId,
       title,
+      posted_at: postedDate,
       cooking_time: cookingTime,
       calorie,
       reason,

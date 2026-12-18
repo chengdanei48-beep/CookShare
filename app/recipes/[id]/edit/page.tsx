@@ -4,6 +4,7 @@ import { getRecipeForEdit } from "@/server/recipes/get";
 import { updateRecipe } from "@/server/recipes/update";
 import { deleteRecipe } from "@/server/recipes/delete";
 import RecipeForm from "@/app/recipes/_components/RecipeForm";
+import BackButton from "@/app/_components/BackButton";
 
 export default async function EditRecipePage({ params }: PageProps<"/recipes/[id]/edit">) {
   const { id } = await params;
@@ -30,12 +31,16 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
 
   return (
     <main>
+      <p>
+        <BackButton />
+      </p>
       <h1>レシピ編集</h1>
       <RecipeForm
         action={boundUpdate}
         submitLabel="保存する"
         initial={{
           title: recipe.title,
+          postedDate: recipe.posted_at,
           cookingTime: recipe.cooking_time,
           calorie: recipe.calorie,
           reason: recipe.reason,

@@ -224,8 +224,19 @@ input[type="file"] {
   vertical-align: top;
 }
 
-.calendar-table td a {
+.calendar-table td span.other-month {
   display: block;
+  text-align: center;
+  padding: 6px 2px;
+  color: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.calendar-table td a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   border-radius: 8px;
   padding: 6px 2px;
   border: 1px solid var(--color-border);
@@ -241,6 +252,18 @@ input[type="file"] {
 .calendar-table td a.viewed {
   background: #f1ede6;
   color: var(--color-text-muted);
+}
+
+.calendar-mark {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-mark);
+}
+
+.calendar-table td a.viewed .calendar-mark {
+  background: var(--color-mark-viewed);
 }
 
 .user-list {

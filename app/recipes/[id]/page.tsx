@@ -11,6 +11,7 @@ import CommentForm from "@/app/recipes/_components/CommentForm";
 import { getLikeInfo } from "@/server/likes/get";
 import { addLike } from "@/server/likes/add";
 import { removeLike } from "@/server/likes/remove";
+import BackButton from "@/app/_components/BackButton";
 
 export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[id]">) {
   const { id } = await params;
@@ -47,6 +48,9 @@ export default async function RecipeDetailPage({ params }: PageProps<"/recipes/[
 
   return (
     <main>
+      <p>
+        <BackButton />
+      </p>
       <div className="card">
         {recipe.imageSignedUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

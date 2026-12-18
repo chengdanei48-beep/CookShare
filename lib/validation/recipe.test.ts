@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateTitle, validateImageSize, validateIngredients, validateSteps } from "./recipe";
+import {
+  validateTitle,
+  validateImageSize,
+  validateIngredients,
+  validateSteps,
+  validatePostedDate,
+} from "./recipe";
 
 describe("validateTitle", () => {
   it("空文字は不正", () => {
@@ -72,5 +78,35 @@ describe("validateSteps", () => {
 
   it("1件以上は正当", () => {
     expect(validateSteps(["野菜を切る"])).toEqual({ valid: true });
+  });
+});
+
+describe("validatePostedDate", () => {
+  const today = "2026-12-18";
+
+  it("空文字は不正", () => {
+    expect(validatePostedDate("", today)).toEqual({
+      valid: false,
+      error: "投稿日を入力してください",
+    });
+  });
+
+  it("不正な日付形式は不正", () => {
+    expect(validatePostedDate("not-a-date", today).valid).toBe(false);
+  });
+
+  it("今日より前(過去日)は正当", () => {
+    expect(validatePostedDate("2026-12-17", today)).toEqual({ valid: true });
+  });
+
+  it("今日(境界値)は正当", () => {
+    expect(validatePostedDate("2026-12-18", today)).toEqual({ valid: true });
+  });
+
+  it("今日より後(境界値+1、未来日)は不正", () => {
+    expect(validatePostedDate("2026-12-19", today)).toEqual({
+      valid: false,
+      error: "未来の日付は選択できません",
+    });
   });
 });

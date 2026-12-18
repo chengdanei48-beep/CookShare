@@ -6,6 +6,7 @@ import { validateImageSize } from "@/lib/validation/recipe";
 
 export type RecipeFormInitial = {
   title: string;
+  postedDate?: string;
   cookingTime: number | null;
   calorie: number | null;
   reason: string | null;
@@ -50,6 +51,11 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
   const error = (state && "error" in state ? state.error : null) ?? imageError;
   const saved = state && "success" in state && state.success;
 
+  const now = new Date();
+  const todayDateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate(),
+  ).padStart(2, "0")}`;
+
   return (
     <div className="card">
       <form action={formAction}>
@@ -61,6 +67,19 @@ export default function RecipeForm({ action, initial, submitLabel, deleteSlot }:
             type="text"
             maxLength={100}
             defaultValue={initial?.title}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "recipe-form-error" : undefined}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="postedDate">投稿日</label>
+          <input
+            id="postedDate"
+            name="postedDate"
+            type="date"
+            max={todayDateKey}
+            defaultValue={initial?.postedDate ?? todayDateKey}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "recipe-form-error" : undefined}
           />

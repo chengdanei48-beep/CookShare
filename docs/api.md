@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 1.0(気分診断検索の外部API連携を楽天レシピAPIからSpoonacular APIに変更。mainIngredientをincludeIngredientsに変更し、候補タイトルの日本語翻訳・外部リンクの翻訳プロキシ化を追加)
+- 版: 1.1(レシピ投稿・編集(createRecipe/updateRecipe)に投稿日(validatePostedDate)の入力・検証を追加。過去日の投稿・編集に対応)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -90,12 +90,13 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 | `validateImageSize(sizeInBytes)` | 5MB(5 \* 1024 \* 1024バイト)以下(要件定義書8章) | 「画像は5MB以下にしてください」 |
 | `validateIngredients(ingredients)` | 材料名が1件以上(空行は無視) | 「材料を1つ以上入力してください」 |
 | `validateSteps(steps)` | 手順が1件以上(空行は無視) | 「手順を1つ以上入力してください」 |
+| `validatePostedDate(value, todayDateKey)` | `"YYYY-MM-DD"`形式・未入力不可・`todayDateKey`より未来不可(2026-12-18〜) | 「投稿日を入力してください」/「投稿日の形式が正しくありません」/「未来の日付は選択できません」 |
 
 ### `createRecipe()` (POST /api/recipes 相当)
 
 - 呼び出し元: `/recipes/new`(S-003、新規投稿)
-- 入力: タイトル、材料(名前・量の配列)、手順(配列)、調理時間(分、任意)、カロリー(kcal、任意)、画像(5MB以下、任意)、この料理を選んだ理由(任意)
-- 処理: 入力検証 → (画像があれば)Supabase Storageの`recipe-images`バケットへアップロード → `recipes`に1行INSERT(`user_id`はログインユーザー) → `ingredients`・`steps`を関連行としてINSERT
+- 入力: タイトル、投稿日(`"YYYY-MM-DD"`、今日がデフォルト、過去日可・未来日不可)、材料(名前・量の配列)、手順(配列)、調理時間(分、任意)、カロリー(kcal、任意)、画像(5MB以下、任意)、この料理を選んだ理由(任意)
+- 処理: 入力検証(`todayDateKey`はServer Action実行時のサーバー日付) → (画像があれば)Supabase Storageの`recipe-images`バケットへアップロード → `recipes`に1行INSERT(`user_id`はログインユーザー、`posted_at`は入力された投稿日) → `ingredients`・`steps`を関連行としてINSERT
 - 成功時: 作成したレシピの編集画面(`/recipes/:id/edit`)へリダイレクト(S-002詳細画面はPhase 4で実装のため暫定)
 - エラーケース: 入力検証エラーはそのままフォームに表示。Storage/DBエラーは「投稿に失敗しました。時間をおいて再度お試しください」
 
@@ -103,7 +104,7 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 
 - 呼び出し元: `/recipes/:id/edit`(S-003、編集)
 - 権限: 投稿者本人のみ(`recipes.user_id`とログインユーザーが一致しない場合は実行前に拒否し、「このレシピを編集する権限がありません」を返す。RLSでも二重に保護)
-- 処理: 入力検証 → (新しい画像が指定されていれば)アップロードし直し`image_url`を更新 → `recipes`をUPDATE → `ingredients`・`steps`は既存行を削除して入力内容で再INSERT(シンプルな差分なし更新)
+- 処理: 入力検証 → (新しい画像が指定されていれば)アップロードし直し`image_url`を更新 → `recipes`をUPDATE(投稿日を含む。投稿日を変更すると`posted_at`が更新され、カレンダー上のマーク位置も新しい日付に移動する) → `ingredients`・`steps`は既存行を削除して入力内容で再INSERT(シンプルな差分なし更新)
 - 成功時: 同じ編集画面に留まり、保存完了を表示
 
 ### `deleteRecipe()` (DELETE /api/recipes/:id 相当)
