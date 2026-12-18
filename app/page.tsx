@@ -6,6 +6,7 @@ import { getCalendarWeeks, shiftMonth } from "@/lib/calendar";
 import { listRecipesByMonth } from "@/server/recipes/listByMonth";
 import { searchRecipes } from "@/server/recipes/search";
 import { listOtherUsers } from "@/server/profiles/listOthers";
+import { getOwnNickname } from "@/server/profiles/getOwnNickname";
 import OtherUsersList from "@/app/_components/OtherUsersList";
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
@@ -37,12 +38,13 @@ async function MyPage({ searchParams }: { searchParams: PageProps<"/">["searchPa
     ? await searchRecipes(user.id, { keyword, ingredient })
     : null;
   const otherUsers = await listOtherUsers(user.id);
+  const nickname = await getOwnNickname(user.id);
 
   return (
     <>
       <div className="card">
         <div className="topbar-row">
-          <p>{user.email}でログイン中です</p>
+          <p>{nickname ?? user.email}でログイン中です</p>
           <form action={logout}>
             <button type="submit">ログアウト</button>
           </form>
