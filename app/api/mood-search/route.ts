@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/server/supabase";
-import { buildExternalKeywords, type MoodSearchInput } from "@/lib/moodSearch";
+import { buildSpoonacularQuery, type MoodSearchInput } from "@/lib/moodSearch";
 import { fetchOwnCandidates } from "@/server/moodSearch/ownRecipes";
-import { fetchExternalCandidates } from "@/server/moodSearch/rakuten";
+import { fetchExternalCandidates } from "@/server/moodSearch/spoonacular";
 
 function isValidInput(body: unknown): body is MoodSearchInput {
   if (typeof body !== "object" || body === null) {
@@ -37,9 +37,11 @@ export async function POST(request: Request) {
     ? await fetchOwnCandidates(userId, body.calorieLimit)
     : [];
 
-  const keywords = buildExternalKeywords(body);
+  const { cuisines, query } = buildSpoonacularQuery(body);
   const externalCandidates =
-    keywords.length > 0 ? await fetchExternalCandidates(keywords, process.env.RAKUTEN_APP_ID ?? "") : [];
+    cuisines.length > 0 || query.length > 0
+      ? await fetchExternalCandidates(cuisines, query, process.env.SPOONACULAR_API_KEY ?? "")
+      : [];
 
   return NextResponse.json({ candidates: [...ownCandidates, ...externalCandidates] });
 }

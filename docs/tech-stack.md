@@ -1,7 +1,7 @@
 # CookShare 技術スタック
 
 - 作成日: 2026-12-09
-- 版: 1.2
+- 版: 1.3
 - 関連: [要件定義書](requirements.md)
 
 [requirements.md](requirements.md) の「9. 技術方針」の詳細版。無料・軽量・1人開発・テストのしやすさ(10章の制約)を踏まえて選定した。バージョンは2026-12-09時点でWeb検索により確認したものであり、実装着手時に各公式サイトで最新版を再確認すること。
@@ -20,7 +20,7 @@
 | 認証 | Supabase Auth | - | メール/パスワード認証を標準機能で提供し、パスワードのハッシュ化も標準対応 |
 | 画像ストレージ | Supabase Storage | - | 無料枠1GB、5MB以下のアップロード制限(要件定義書8章)も設定可能 |
 | ホスティング | [Vercel](https://vercel.com/)(フロントエンド/APIルート) + Supabase(DB/Auth/Storage) | - | いずれも無料プランで24時間稼働(要件定義書8章)を満たせる |
-| 外部API | [楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス) | - | アプリID登録のみで無料利用可能。日本語レシピデータに対応し、[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**2026年12月時点、楽天ウェブサービス(アプリID発行ページ)が長期間503エラーで利用できず`RAKUTEN_APP_ID`を未取得。連携は一時保留中(実装(`server/moodSearch/rakuten.ts`)は用意済みで、`RAKUTEN_APP_ID`を`.env.local`に設定すれば追加対応なく有効化できる)。復旧後、エンドポイント(app.rakuten.co.jp → openapi.rakuten.co.jp)やReferer要件が変更されていないかも併せて再確認する** |
+| 外部API | [Spoonacular API](https://spoonacular.com/food-api) | - | アカウント登録のみで無料プラン(Hobby、150ポイント/日)が利用可能。[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**当初は[楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス)を選定していたが、2026年12月時点でアプリID発行ページが長期間503エラーで利用できず`RAKUTEN_APP_ID`を取得できなかったため、2026-12-18にSpoonacular APIへ切り替えた。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま残置し、将来`RAKUTEN_APP_ID`が取得できた場合の二重化に備える** |
 | 単体テスト | [Vitest](https://vitest.dev/) + [React Testing Library](https://testing-library.com/) | 最新 | Next.js公式ドキュメントが新規App Routerプロジェクト向けに推奨。Jestより高速でServer Componentsとの相性も良い(下記「整合性チェック」参照) |
 | E2Eテスト | [Playwright](https://playwright.dev/) | 1.65系(最新1.65.2) | 無料・OSS。ブラウザ操作を伴うE2Eテストが可能 |
 
@@ -48,7 +48,8 @@ Phase 3以降、Server Actions・Supabase操作が増えることを見据え、
 
 ## 今後の確認事項
 
-- 楽天レシピAPIのエンドポイント・認証方式(上表参照)は実装着手時に公式ドキュメントで再確認する
+- Spoonacular APIの無料プラン枠(150ポイント/日)を超過しないか、運用開始後に実際のリクエスト数で確認する
+- 楽天ウェブサービスが復旧した場合、楽天レシピAPIとの二重化(どちらか設定されている方を使う)を別途検討する
 - 各ライブラリのバージョンはプロジェクト開始時に `npm view <package> version` で最新を再取得する
 
 ## 関連ドキュメント

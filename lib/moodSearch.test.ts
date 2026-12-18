@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterByCalorieLimit, buildExternalKeywords, paginateCandidates } from "./moodSearch";
+import { filterByCalorieLimit, buildExternalKeywords, buildSpoonacularQuery, paginateCandidates } from "./moodSearch";
 import type { MoodSearchInput } from "./moodSearch";
 
 const baseInput: MoodSearchInput = {
@@ -77,6 +77,57 @@ describe("buildExternalKeywords", () => {
     expect(
       buildExternalKeywords({ ...baseInput, wantsPreviousRecipes: true, calorieLimit: 1000 }),
     ).toEqual([]);
+  });
+});
+
+describe("buildSpoonacularQuery", () => {
+  it("チェック項目がすべて未指定ならcuisinesは空配列・queryは空文字", () => {
+    expect(buildSpoonacularQuery(baseInput)).toEqual({ cuisines: [], query: "" });
+  });
+
+  it("cuisineがjapaneseならcuisinesは[\"Japanese\"]", () => {
+    expect(buildSpoonacularQuery({ ...baseInput, cuisine: "japanese" }).cuisines).toEqual(["Japanese"]);
+  });
+
+  it("cuisineがchineseならcuisinesは[\"Chinese\"]", () => {
+    expect(buildSpoonacularQuery({ ...baseInput, cuisine: "chinese" }).cuisines).toEqual(["Chinese"]);
+  });
+
+  it("cuisineがwesternならEuropean/American+Asian系(Thai/Vietnamese/Korean)を含む", () => {
+    expect(buildSpoonacularQuery({ ...baseInput, cuisine: "western" }).cuisines).toEqual([
+      "European",
+      "American",
+      "Thai",
+      "Vietnamese",
+      "Korean",
+    ]);
+  });
+
+  it("mainIngredientが指定されていればqueryに含む", () => {
+    expect(buildSpoonacularQuery({ ...baseInput, mainIngredient: "meat" }).query).toBe("meat");
+    expect(buildSpoonacularQuery({ ...baseInput, mainIngredient: "fish" }).query).toBe("fish");
+  });
+
+  it("wantsRich/wantsHearty/hasNoAppetiteはそれぞれ対応する英語キーワードになる", () => {
+    expect(buildSpoonacularQuery({ ...baseInput, wantsRich: true }).query).toBe("rich");
+    expect(buildSpoonacularQuery({ ...baseInput, wantsHearty: true }).query).toBe("hearty");
+    expect(buildSpoonacularQuery({ ...baseInput, hasNoAppetite: true }).query).toBe("light");
+  });
+
+  it("複数指定した場合はqueryにスペース区切りで含む(順序は条件の列順)", () => {
+    const result = buildSpoonacularQuery({
+      ...baseInput,
+      mainIngredient: "fish",
+      wantsRich: true,
+      hasNoAppetite: true,
+    });
+    expect(result.query).toBe("fish rich light");
+  });
+
+  it("wantsPreviousRecipesとcalorieLimitはcuisines/queryに影響しない", () => {
+    expect(
+      buildSpoonacularQuery({ ...baseInput, wantsPreviousRecipes: true, calorieLimit: 1000 }),
+    ).toEqual({ cuisines: [], query: "" });
   });
 });
 
