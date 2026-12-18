@@ -16,7 +16,7 @@
 | レシピ検索・絞り込み | キーワード・材料・タグで検索 | Should |
 | お気に入り・保存 | レシピをお気に入り登録し、マイページで一覧確認 | Should |
 | コメント・評価 | 星1〜5の評価とコメント投稿 | Could |
-| 気分診断型レシピ検索 | 「前回登録した料理」「モリモリ食べたい」「ダイエット(カロリー上限値)」等のチェック式質問から、自分の登録済みレシピを最優先に、外部API(楽天レシピAPI)の候補を含めて3件をタイトルで提示。「他の候補」ボタンで次の3件を表示。クリックで詳細表示 | Should |
+| 気分診断型レシピ検索 | 「前回登録した料理」「モリモリ食べたい」「ダイエット(カロリー上限値)」「和食/洋食/中華」「肉/魚」等のチェック式質問から、自分の登録済みレシピを最優先に、外部API(Spoonacular API)の候補を含めて3件をタイトルで提示。外部候補のタイトルは日本語に機械翻訳し、クリック時は翻訳済みの外部ページを表示。「他の候補」ボタンで次の3件を表示 | Should |
 | いいね機能 | 他ユーザーのレシピに「いいね」を付けられる(件数表示、自分のレシピには表示しない) | Should |
 
 機能の詳細(ユースケース)は [機能要件](docs/features.md)、画面は [画面設計](docs/screens.md) を参照してください。
@@ -35,7 +35,7 @@
 | 認証 | Supabase Auth |
 | 画像ストレージ | Supabase Storage |
 | ホスティング | Vercel(フロントエンド/APIルート)+ Supabase(DB/Auth/Storage) |
-| 外部API | 楽天レシピAPI(楽天ウェブサービス) |
+| 外部API | Spoonacular API(2026-12-18、楽天レシピAPIから切替)+ MyMemory Translation API(候補タイトルの日本語翻訳) |
 | テスト | Vitest + React Testing Library(単体)、Playwright(E2E) |
 
 ## ディレクトリ構成
@@ -53,6 +53,7 @@ CookShare/
 ├─ mockup/                 … 画面確認用の静的プロトタイプ(HTML/CSS/JSのみ、DB不使用、仕様の正ではない)
 ├─ app/                    … Next.jsアプリ本体(App Router)
 ├─ lib/supabase/            … Supabaseクライアント(ブラウザ用/サーバー用)
+├─ server/moodSearch/       … 気分診断検索の外部API連携(Spoonacular・翻訳)、自分のレシピ取得
 ├─ supabase/migrations/     … DBスキーマ・RLSのマイグレーションSQL
 ├─ tests/                   … Playwright E2Eテスト
 ├─ .github/workflows/       … CI(lint/typecheck/build/単体テスト/E2Eテスト)
@@ -93,7 +94,7 @@ CookShare/
 
 ```powershell
 npm install
-Copy-Item .env.example .env.local   # SupabaseのURL/anonキー、楽天レシピAPIのアプリID等を設定
+Copy-Item .env.example .env.local   # SupabaseのURL/anonキー、Spoonacular APIキー等を設定
 npm run dev                          # http://localhost:3000
 ```
 
@@ -107,7 +108,13 @@ npm run dev                          # http://localhost:3000
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | SupabaseプロジェクトのURL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabaseの公開(anon)キー |
-| `RAKUTEN_APP_ID` | 楽天レシピAPIのアプリID(サーバー側のみで使用) |
+| `SUPABASE_SERVICE_ROLE_KEY` | RLS検証スクリプト等、サーバー側の一時的な管理操作でのみ使用(クライアントへ露出禁止) |
+| `SPOONACULAR_API_KEY` | [Spoonacular API](https://spoonacular.com/food-api)のAPIキー(気分診断検索の外部候補取得、サーバー側のみで使用) |
+| `SPOONACULAR_API_BASE_URL` | 任意。省略時は`https://api.spoonacular.com` |
+| `MYMEMORY_EMAIL` | 任意。[MyMemory Translation API](https://mymemory.translated.net/)の無料枠上限を上げるためのメールアドレス(候補タイトルの日本語翻訳に使用) |
+| `MYMEMORY_API_BASE_URL` | 任意。省略時は`https://api.mymemory.translated.net` |
+| `RAKUTEN_APP_ID` | 楽天レシピAPIのアプリID(現在は無効化中。長期障害のため未設定でよい。復旧後の二重化用に残置) |
+| `RAKUTEN_RECIPE_API_BASE_URL` | 任意。楽天レシピAPIのベースURL上書き用(同上、現在は未使用) |
 
 ### 既定ポート
 
@@ -136,3 +143,7 @@ npx playwright test  # E2Eテスト
 3. main へ直接 push せず、PR(本文に `Closes #3` など)経由でマージする
 
 詳細は [CLAUDE.md](CLAUDE.md) を参照してください。
+
+## 今後の展望
+
+気分診断検索(F-009)の外部レシピ候補は、現在はSpoonacular API(海外の一般的なレシピデータベース)を利用している。将来的には、著名な料理研究家やシェフが監修・公開しているレシピAPIとの連携も選択肢に加え、ユーザー一人ひとりの好みや興味関心に寄り添った、より専門性と信頼性のあるレシピ提案へと発展させていきたい。「前回登録した料理」を中心とした提案に加えて、プロの視点から新しい一品との出会いを届けられる仕組みを目指す。
