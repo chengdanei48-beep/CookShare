@@ -6,6 +6,16 @@
 - フォロー・タイムライン機能は対象外です(詳細は [要件定義書](docs/requirements.md) 2.2節)。
 - 要件定義・設計(`docs/`)に基づき、Next.js/Supabaseでの本実装を[実装ロードマップ](docs/roadmap.md)のフェーズに沿って進めています。画面確認用に`mockup/`配下へHTML/CSS/JSのみの静的プロトタイプ(DB不使用)も作成済みですが、仕様のたたき台であり正ではありません。詳細な前提・制約は [要件定義書](docs/requirements.md) を参照してください。
 
+## 画面
+
+| ログイン | マイページ | レシピ詳細 |
+|---|---|---|
+| ![ログイン画面](docs/screenshots/login.png) | ![マイページ画面](docs/screenshots/mypage.png) | ![レシピ詳細画面](docs/screenshots/recipe-detail.png) |
+
+| 気分診断検索 | お気に入り一覧 | レシピ投稿 |
+|---|---|---|
+| ![気分診断検索画面](docs/screenshots/mood-search.png) | ![お気に入り一覧画面](docs/screenshots/favorites.png) | ![レシピ投稿画面](docs/screenshots/recipe-new.png) |
+
 ## 主な機能
 
 | 区分 | 内容 | 優先度 |
