@@ -33,7 +33,7 @@ npx autocannon -c 10 -d 10 -m POST -H "Content-Type: application/json" -b '{}' h
 | 対象 | 同時接続数 | 平均レイテンシ | 平均req/sec | 備考 |
 |---|---|---|---|---|
 | `/login`(静的ページ) | 10 | 7.81ms | 1,206.7 | 問題なし |
-| `/api/mood-search`(未認証) | 10 | 5.16ms | 1,780.3 | 未ログインのため全件401(認証チェックのみの経路)。認証済み経路(自分のレシピ+楽天API呼び出し)の負荷は`RAKUTEN_APP_ID`設定後に追って計測する |
+| `/api/mood-search`(未認証) | 10 | 5.16ms | 1,780.3 | 未ログインのため全件401(認証チェックのみの経路)。認証済み経路(自分のレシピ+Spoonacular API呼び出し)の応答時間は下記「気分診断検索の実応答時間」で計測済み |
 
 `/api/recipes`等の他の「エンドポイント」はServer Actionsとして実装されており([API仕様書](api.md)参照)、HTTPエンドポイントとして直接autocannonで叩けないため、ページ単位のLighthouseトレースで代替確認した。
 
