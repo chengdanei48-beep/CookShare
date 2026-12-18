@@ -32,6 +32,39 @@ export function filterByCalorieLimit<T extends { calorie: number | null }>(
   return recipes.filter((recipe) => recipe.calorie === null || recipe.calorie <= limit);
 }
 
+const CUISINE_SPOONACULAR: Record<Cuisine, string[]> = {
+  japanese: ["Japanese"],
+  chinese: ["Chinese"],
+  // 「洋食」はSpoonacularにWestern相当の区分が無いため、European/Americanに加え
+  // 非日中のAsian系(Thai/Vietnamese/Korean)も混ぜて候補の幅を広げる(UIの選択肢は増やさない)。
+  western: ["European", "American", "Thai", "Vietnamese", "Korean"],
+};
+
+const MAIN_INGREDIENT_QUERY_WORDS: Record<MainIngredient, string> = {
+  meat: "meat",
+  fish: "fish",
+};
+
+export function buildSpoonacularQuery(input: MoodSearchInput): { cuisines: string[]; query: string } {
+  const cuisines = input.cuisine ? CUISINE_SPOONACULAR[input.cuisine] : [];
+
+  const queryWords: string[] = [];
+  if (input.mainIngredient) {
+    queryWords.push(MAIN_INGREDIENT_QUERY_WORDS[input.mainIngredient]);
+  }
+  if (input.wantsRich) {
+    queryWords.push("rich");
+  }
+  if (input.wantsHearty) {
+    queryWords.push("hearty");
+  }
+  if (input.hasNoAppetite) {
+    queryWords.push("light");
+  }
+
+  return { cuisines, query: queryWords.join(" ") };
+}
+
 export function buildExternalKeywords(input: MoodSearchInput): string[] {
   const keywords: string[] = [];
   if (input.cuisine) {

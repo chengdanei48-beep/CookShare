@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.8(Phase 8: 気分診断検索の詳細を追記)
+- 版: 0.9(気分診断検索の外部API連携を楽天レシピAPIからSpoonacular APIに変更)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -9,7 +9,7 @@
 ## 設計方針
 
 - 認証・プロフィール・レシピ本体などの基本的なCRUDは、Supabaseクライアント(`lib/supabase/client.ts`・`server/supabase.ts`)を通じて直接操作し、RLS([データベース設計](database.md#rlsポリシー方針))でアクセス制御する。ここではその操作の「契約」をエンドポイント相当の単位で記述する(Server Actionsとして`server/`配下に実装する。[技術スタック](tech-stack.md#ディレクトリ構成バックエンドフロントエンドの分離)参照)。
-- 外部API(楽天レシピAPI)を呼び出す気分診断検索のみ、アプリIDをクライアントに露出させないため**必ずNext.jsのサーバー側(Route Handler)を経由する**([技術スタック](tech-stack.md))。
+- 外部API(Spoonacular API)を呼び出す気分診断検索のみ、APIキーをクライアントに露出させないため**必ずNext.jsのサーバー側(Route Handler)を経由する**([技術スタック](tech-stack.md))。
 - 認証はSupabase Authの標準フロー(サインアップ・ログイン・ログアウト)をそのまま利用し、自前のAPIは設けない(Phase 2で詳細化)。
 
 ## エンドポイント一覧(骨子)
@@ -30,7 +30,7 @@
 | `/api/comments` | POST | コメント・評価投稿 | F-006 | Phase 6 | [詳細](#コメント評価phase-6-f-006) |
 | `/api/likes` | POST | いいね登録 | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
 | `/api/likes/:recipeId` | DELETE | いいね取り消し | F-010 | Phase 7 | [詳細](#いいねphase-7-f-010-s-006) |
-| `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+楽天レシピAPIの候補を返す) | F-009 | Phase 8 | [詳細](#気分診断検索phase-8-f-009-s-005) |
+| `/api/mood-search` | POST | 気分診断検索(チェック項目を受け取り、自分の過去レシピ+Spoonacular APIの候補を返す) | F-009 | Phase 8 | [詳細](#気分診断検索phase-8-f-009-s-005) |
 
 各エンドポイントの詳細は、該当フェーズの実装直前にこのファイルへ追記する(リクエスト/レスポンスのスキーマ、エラーケース、認証要件)。
 
@@ -246,11 +246,9 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 
 ## 気分診断検索(Phase 8, F-009, S-005)
 
-唯一、クライアントに`RAKUTEN_APP_ID`を露出させないため、Supabaseクライアント直接呼び出しではなく**Next.jsのRoute Handler**(`app/api/mood-search/route.ts`)として実装する([技術スタック](tech-stack.md))。チェック項目の組み立て・絞り込み・候補のページングはDB・ネットワークに依存しない純粋関数(`lib/moodSearch.ts`)に分離し、Vitestでテストファーストで作る。
+唯一、クライアントに`SPOONACULAR_API_KEY`を露出させないため、Supabaseクライアント直接呼び出しではなく**Next.jsのRoute Handler**(`app/api/mood-search/route.ts`)として実装する([技術スタック](tech-stack.md))。チェック項目の組み立て・絞り込み・候補のページングはDB・ネットワークに依存しない純粋関数(`lib/moodSearch.ts`)に分離し、Vitestでテストファーストで作る。
 
-> **注意**: 楽天レシピAPIのベースURL・認証方式(Referer要件)は、実装着手時点で公式ドキュメントでの最終確認が取れていない([技術スタック](tech-stack.md)の注記参照)。本節のエンドポイント名・パラメータは暫定とし、確認が取れた時点で修正する。
->
-> **現状(2026-12-12)**: 楽天ウェブサービスの長期障害で`RAKUTEN_APP_ID`を未取得のため、外部API連携(`buildExternalKeywords`が空配列以外を返す場合の`fetchExternalCandidates`呼び出し)は一時保留。`RAKUTEN_APP_ID`が空文字の間は`fetchExternalCandidates`が常に空配列を返す設計のため、`wantsPreviousRecipes`(前回登録した料理)のみで動作する。
+> **経緯**: 当初は楽天レシピAPIを使う設計だったが、楽天ウェブサービス(アプリID発行ページ)の長期障害で`RAKUTEN_APP_ID`を取得できず、長期間保留となった([要件定義書](requirements.md)11章リスク#5)。2026-12-18、復旧見込みが立たないため[Spoonacular API](https://spoonacular.com/food-api)(無料プラン、150ポイント/日)へ切り替えた。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま残しており、将来`RAKUTEN_APP_ID`が取得できた場合の二重化に備える。
 
 ### `POST /api/mood-search`
 
@@ -274,14 +272,15 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | 関数 | 内容 |
 |---|---|
 | `filterByCalorieLimit(recipes, limit)` | `limit`が`null`なら絞り込まない。`limit`が指定されている場合、`calorie`が`limit`を超える(`calorie > limit`)候補を除外する。`calorie`が`null`(未入力)の候補は除外しない(判定不能なため) |
-| `buildExternalKeywords(input)` | `cuisine`・`wantsRich`・`mainIngredient`・`wantsHearty`・`hasNoAppetite`から、楽天レシピAPIのカテゴリ名マッチに使うキーワード配列を組み立てる。すべて未指定なら空配列(この場合は外部APIを呼ばない) |
+| `buildSpoonacularQuery(input)` | `cuisine`・`mainIngredient`・`wantsRich`・`wantsHearty`・`hasNoAppetite`から、Spoonacularの`complexSearch`に渡す`{ cuisines: string[], query: string }`を組み立てる。`cuisine`が`japanese`→`["Japanese"]`、`chinese`→`["Chinese"]`、`western`→`["European", "American", "Thai", "Vietnamese", "Korean"]`(SpoonacularにWestern相当の区分が無いため、洋食ボタンの裏側で非日中のAsian系も混ぜて候補の幅を広げる。UIの選択肢自体は増やさない)。`mainIngredient`/`wantsRich`/`wantsHearty`/`hasNoAppetite`はそれぞれ英語キーワード(`meat`/`fish`/`rich`/`hearty`/`light`)に変換しスペース区切りで`query`に積む。すべて未指定なら`{ cuisines: [], query: "" }`(この場合は外部APIを呼ばない) |
 | `paginateCandidates(candidates, page, pageSize = 3)` | 候補配列を`pageSize`件ずつに分割し、`{ items, hasMore }`を返す。`hasMore`は次ページが存在するかどうか(「他の候補」ボタンの有効/無効に使う) |
+| `buildExternalKeywords(input)`(無効化中) | 旧・楽天レシピAPI用。カテゴリ名マッチ用の日本語キーワード配列を組み立てる。`server/moodSearch/rakuten.ts`と対で残置(現在どこからも呼ばれない) |
 
 #### サーバー側の処理(`app/api/mood-search/route.ts`)
 
 1. 認証確認(未ログインは401)
 2. `wantsPreviousRecipes`が`true`の場合、ログインユーザーの`recipes`(`id`, `title`, `calorie`)を`posted_at`降順で取得し、`filterByCalorieLimit`で絞り込む。これを最優先候補として候補配列の先頭に積む
-3. `buildExternalKeywords(input)`が空配列でない場合、`server/moodSearch/rakuten.ts`経由で楽天レシピAPI(カテゴリ一覧→該当カテゴリのランキング)を呼び出し、正規化した候補(`id`, `title`, `url`)を候補配列の末尾に積む。空配列の場合は外部APIを呼ばない
+3. `buildSpoonacularQuery(input)`の`cuisines`または`query`が空でない場合、`server/moodSearch/spoonacular.ts`経由でSpoonacularの`GET /recipes/complexSearch`(`cuisine`・`query`・`addRecipeInformation=true`・`number=5`)を呼び出し、正規化した候補(`id`, `title`, `url`。`url`は`sourceUrl`優先、無ければ`spoonacularSourceUrl`)を候補配列の末尾に積む。どちらも空の場合は外部APIを呼ばない
 4. 候補配列全体(ページングはクライアント側)をレスポンスとして返す
 
 #### レスポンス(200)
@@ -290,7 +289,7 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 {
   "candidates": [
     { "source": "own", "id": "<recipe-uuid>", "title": "<タイトル>", "url": "/recipes/<recipe-uuid>" },
-    { "source": "external", "id": "<rakuten-id>", "title": "<タイトル>", "url": "<楽天レシピの詳細URL>" }
+    { "source": "external", "id": "<spoonacular-recipe-id>", "title": "<タイトル>", "url": "<レシピ元サイトまたはSpoonacularの詳細URL>" }
   ]
 }
 ```
@@ -302,21 +301,21 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | ケース | レスポンス | 画面表示 |
 |---|---|---|
 | 未ログイン | 401 | ログイン画面へリダイレクト(middlewareで到達しないため通常発生しない) |
-| 楽天レシピAPIがタイムアウト(5秒)・エラーを返す | 200(外部候補のみ空で返す。`wantsPreviousRecipes`の候補があれば表示される) | 外部候補が無い旨は表示せず、取得できた候補のみ表示 |
+| Spoonacular APIがタイムアウト(5秒)・エラーを返す | 200(外部候補のみ空で返す。`wantsPreviousRecipes`の候補があれば表示される) | 外部候補が無い旨は表示せず、取得できた候補のみ表示 |
 | リクエストボディが不正 | 400 | 「検索条件が正しくありません」 |
 
 ### 候補タイトルクリック時の遷移
 
 - `source: "own"` → `url`(`/recipes/:id`、S-002)へ遷移
-- `source: "external"` → `url`(楽天レシピの外部詳細ページ)へ新しいタブで遷移
+- `source: "external"` → `url`(Spoonacularのレシピ元サイトまたは詳細ページ)へ新しいタブで遷移
 
 ### チェック組み合わせ×結果件数のデシジョンテーブル
 
 | `wantsPreviousRecipes` | その他のチェック | 想定結果件数 | 画面の挙動 |
 |---|---|---|---|
 | true | なし | 自分の過去レシピのみ(0件の場合あり) | 0件なら「候補が見つかりませんでした」。1〜3件なら1ページのみ(「他の候補」は無効)。4件以上なら「他の候補」が有効 |
-| false | あり(例: 和食+肉) | 楽天レシピAPIの候補のみ | 同上(件数に応じて「他の候補」の有効/無効が変わる) |
-| true | あり | 自分の過去レシピ+楽天レシピAPIの候補(自分の候補が優先的に先頭) | 同上 |
+| false | あり(例: 和食+肉) | Spoonacular APIの候補のみ | 同上(件数に応じて「他の候補」の有効/無効が変わる) |
+| true | あり | 自分の過去レシピ+Spoonacular APIの候補(自分の候補が優先的に先頭) | 同上 |
 | false | なし | 候補なし(外部APIを呼ばない) | 「候補が見つかりませんでした」 |
 
 ### 境界値テスト(カロリー上限)

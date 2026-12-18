@@ -47,5 +47,5 @@ npx autocannon -c 10 -d 10 -m POST -H "Content-Type: application/json" -b '{}' h
 
 ## 未実施・追って行う項目
 
-- 気分診断検索(F-009)の楽天レシピAPI連携部分の応答時間計測: `RAKUTEN_APP_ID`取得後(楽天ウェブサービス側の一時障害で現在未取得)に実施
+- 気分診断検索(F-009)のSpoonacular API連携部分の応答時間計測: `SPOONACULAR_API_KEY`設定後、実運用データで計測する(2026-12-18、楽天レシピAPIから切替)
 - Lighthouse CIのCIパイプラインへの組み込み: 認証が必要なページの自動監査にはテスト用ログインフローの用意が必要なため、今回は手動計測に留めた。継続的な計測が必要になった時点で別途Issue化する

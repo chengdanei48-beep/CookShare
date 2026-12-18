@@ -1,7 +1,7 @@
 # CookShare 要件定義書
 
 - 作成日: 2026-12-08
-- 版: 1.2(ドラフト)
+- 版: 1.3(ドラフト)
 - 作成者: mouchi
 
 ## 1. 背景・目的
@@ -56,7 +56,7 @@
 | F-006 | コメント・評価 | Could |
 | F-007 | フォロー・タイムライン(対象外) | Could |
 | F-008 | 通報・管理機能 | Could |
-| F-009 | 気分診断型レシピ検索(楽天レシピAPI連携) | Should |
+| F-009 | 気分診断型レシピ検索(Spoonacular API連携) | Should |
 | F-010 | いいね機能(他ユーザーのレシピに対して) | Should |
 
 ## 6. 画面一覧
@@ -109,7 +109,7 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 認証 | Supabase Auth |
 | 画像ストレージ | Supabase Storage |
 | ホスティング | Vercel + Supabase |
-| 外部API | 楽天レシピAPI |
+| 外部API | Spoonacular API(2026-12-18、楽天レシピAPIから切替) |
 | テスト | Vitest + React Testing Library(単体)、Playwright(E2E) |
 
 ## 10. 制約・前提条件
@@ -125,7 +125,7 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 2 | 画像ストレージの選定とコストが未決 | mouchi | 未定 | 解決(Supabase Storage、v0.6) |
 | 3 | 気分診断型レシピ検索で使用する無料外部APIの選定が未決 | mouchi | 未定 | 解決(楽天レシピAPI、v0.6) |
 | 4 | Supabase AuthのConfirm email(メール確認)は開発中OFFにしている。なりすまし登録を防ぐため、本番公開前にONへ戻すか再検討が必要 | mouchi | 本番公開前 | 未解決 |
-| 5 | 楽天ウェブサービス(アプリID発行ページ)の長期障害により、F-009の外部API連携(`RAKUTEN_APP_ID`)を取得できない | mouchi | 楽天側復旧後 | 保留。F-009は「前回登録した料理」のみで動作する形でリリースする(実装は`RAKUTEN_APP_ID`設定のみで有効化できる状態で用意済み) |
+| 5 | 楽天ウェブサービス(アプリID発行ページ)の長期障害により、F-009の外部API連携(`RAKUTEN_APP_ID`)を取得できない | mouchi | 楽天側復旧後 | 解決(v1.3、2026-12-18)。Spoonacular APIへ切替済み。楽天連携コードは削除せず無効化のまま残置し、楽天側が復旧すれば二重化を検討する |
 
 ## 12. マイルストーン
 
@@ -153,3 +153,4 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 1.1 | 2026-12-12 | 楽天ウェブサービスの長期障害により`RAKUTEN_APP_ID`を取得できないため、F-009の外部API連携を一時保留(11章にリスク追記)。保留中は「前回登録した料理」のみで動作する形でリリースする | mouchi |
 | 1.1 | 2026-12-10 | プロトタイプ確認後、本実装(Next.js/Supabase)のフェーズ計画を[実装ロードマップ](roadmap.md)として追加(12章にリンク) | mouchi |
 | 1.2 | 2026-12-10 | Phase 1(DBスキーマ・RLS)でAPI仕様書の骨子[docs/api.md](api.md)を追加し、12章からリンク | mouchi |
+| 1.3 | 2026-12-18 | 楽天ウェブサービスの障害が長期化し復旧見込みが立たないため、F-009の外部API連携を楽天レシピAPIからSpoonacular APIに切り替え(11章リスク#5を解決済みに更新)。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま保持し、将来の二重化に備える | mouchi |
