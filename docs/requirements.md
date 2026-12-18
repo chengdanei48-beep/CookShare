@@ -1,7 +1,7 @@
 # CookShare 要件定義書
 
 - 作成日: 2026-12-08
-- 版: 1.3(ドラフト)
+- 版: 1.4(ドラフト)
 - 作成者: mouchi
 
 ## 1. 背景・目的
@@ -109,7 +109,7 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 認証 | Supabase Auth |
 | 画像ストレージ | Supabase Storage |
 | ホスティング | Vercel + Supabase |
-| 外部API | Spoonacular API(2026-12-18、楽天レシピAPIから切替) |
+| 外部API | Spoonacular API(2026-12-18、楽天レシピAPIから切替)+ MyMemory Translation API(候補タイトルの日本語翻訳) |
 | テスト | Vitest + React Testing Library(単体)、Playwright(E2E) |
 
 ## 10. 制約・前提条件
@@ -154,3 +154,4 @@ Next.js + Supabase(PostgreSQL/Auth/Storage) + Vercelを中心とした、無料�
 | 1.1 | 2026-12-10 | プロトタイプ確認後、本実装(Next.js/Supabase)のフェーズ計画を[実装ロードマップ](roadmap.md)として追加(12章にリンク) | mouchi |
 | 1.2 | 2026-12-10 | Phase 1(DBスキーマ・RLS)でAPI仕様書の骨子[docs/api.md](api.md)を追加し、12章からリンク | mouchi |
 | 1.3 | 2026-12-18 | 楽天ウェブサービスの障害が長期化し復旧見込みが立たないため、F-009の外部API連携を楽天レシピAPIからSpoonacular APIに切り替え(11章リスク#5を解決済みに更新)。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま保持し、将来の二重化に備える | mouchi |
+| 1.4 | 2026-12-18 | Spoonacular連携の動作確認で、`cuisine`と自由文検索`query`の組み合わせがほぼ0件になる不具合を発見し、「肉/魚」を`includeIngredients`に変更。また候補タイトルをMyMemory Translation APIで日本語に機械翻訳し、クリック後の外部サイトもGoogle翻訳のページ翻訳プロキシ経由で日本語表示されるようにした | mouchi |

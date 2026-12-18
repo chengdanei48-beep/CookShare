@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 0.9(気分診断検索の外部API連携を楽天レシピAPIからSpoonacular APIに変更)
+- 版: 1.0(気分診断検索の外部API連携を楽天レシピAPIからSpoonacular APIに変更。mainIngredientをincludeIngredientsに変更し、候補タイトルの日本語翻訳・外部リンクの翻訳プロキシ化を追加)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -249,6 +249,8 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 唯一、クライアントに`SPOONACULAR_API_KEY`を露出させないため、Supabaseクライアント直接呼び出しではなく**Next.jsのRoute Handler**(`app/api/mood-search/route.ts`)として実装する([技術スタック](tech-stack.md))。チェック項目の組み立て・絞り込み・候補のページングはDB・ネットワークに依存しない純粋関数(`lib/moodSearch.ts`)に分離し、Vitestでテストファーストで作る。
 
 > **経緯**: 当初は楽天レシピAPIを使う設計だったが、楽天ウェブサービス(アプリID発行ページ)の長期障害で`RAKUTEN_APP_ID`を取得できず、長期間保留となった([要件定義書](requirements.md)11章リスク#5)。2026-12-18、復旧見込みが立たないため[Spoonacular API](https://spoonacular.com/food-api)(無料プラン、150ポイント/日)へ切り替えた。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま残しており、将来`RAKUTEN_APP_ID`が取得できた場合の二重化に備える。
+>
+> Spoonacularのデータは英語のため、候補タイトルは[MyMemory Translation API](https://mymemory.translated.net/)(無料・サインアップ不要)で日本語に機械翻訳して表示し、クリック後の遷移先はGoogle翻訳のページ翻訳プロキシ(`translate.google.com/translate?sl=en&tl=ja&u=...`)経由のURLに変換して、外部サイトも日本語表示で開けるようにしている(2026-12-18追加)。機械翻訳のため訳文の精度は完全ではない。
 
 ### `POST /api/mood-search`
 
@@ -264,7 +266,7 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | `hasNoAppetite` | boolean | ○ | 「食欲が出ない」チェック |
 | `calorieLimit` | number \| null | ○ | 「ダイエット(カロリー制限)」チェック時の上限値(kcal)。未チェック時は`null` |
 | `cuisine` | `"japanese"` \| `"western"` \| `"chinese"` \| `null` | ○ | 「和食/洋食/中華」の選択。いずれもチェックなしは`null` |
-| `wantsRich` | boolean | ○ | 「こってり系」チェック |
+| `wantsRich` | boolean | ○ | 「こってり系」チェック(外部API検索条件には使わない。下記参照) |
 | `mainIngredient` | `"meat"` \| `"fish"` \| `null` | ○ | 「肉/魚」の選択。いずれもチェックなしは`null` |
 
 #### 検索条件の組み立て(`lib/moodSearch.ts`)
@@ -272,15 +274,22 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 | 関数 | 内容 |
 |---|---|
 | `filterByCalorieLimit(recipes, limit)` | `limit`が`null`なら絞り込まない。`limit`が指定されている場合、`calorie`が`limit`を超える(`calorie > limit`)候補を除外する。`calorie`が`null`(未入力)の候補は除外しない(判定不能なため) |
-| `buildSpoonacularQuery(input)` | `cuisine`・`mainIngredient`・`wantsRich`・`wantsHearty`・`hasNoAppetite`から、Spoonacularの`complexSearch`に渡す`{ cuisines: string[], query: string }`を組み立てる。`cuisine`が`japanese`→`["Japanese"]`、`chinese`→`["Chinese"]`、`western`→`["European", "American", "Thai", "Vietnamese", "Korean"]`(SpoonacularにWestern相当の区分が無いため、洋食ボタンの裏側で非日中のAsian系も混ぜて候補の幅を広げる。UIの選択肢自体は増やさない)。`mainIngredient`/`wantsRich`/`wantsHearty`/`hasNoAppetite`はそれぞれ英語キーワード(`meat`/`fish`/`rich`/`hearty`/`light`)に変換しスペース区切りで`query`に積む。すべて未指定なら`{ cuisines: [], query: "" }`(この場合は外部APIを呼ばない) |
+| `buildSpoonacularQuery(input)` | `cuisine`・`mainIngredient`から、Spoonacularの`complexSearch`に渡す`{ cuisines: string[], includeIngredients: string[] }`を組み立てる。`cuisine`が`japanese`→`["Japanese"]`、`chinese`→`["Chinese"]`、`western`→`["European", "American", "Thai", "Vietnamese", "Korean"]`(SpoonacularにWestern相当の区分が無いため、洋食ボタンの裏側で非日中のAsian系も混ぜて候補の幅を広げる。UIの選択肢自体は増やさない)。`mainIngredient`(`meat`/`fish`)は`includeIngredients`に積む。`wantsRich`/`wantsHearty`/`hasNoAppetite`は外部API検索条件には含めない(Spoonacularの自由文検索`query`と`cuisine`をAND条件で組み合わせるとほぼ0件になることを実機確認したため。[技術スタック](tech-stack.md)参照)。すべて未指定なら`{ cuisines: [], includeIngredients: [] }`(この場合は外部APIを呼ばない) |
+| `buildGoogleTranslateProxyUrl(url)` | 外部候補のクリック先URLを、Google翻訳のページ翻訳プロキシ経由のURL(`https://translate.google.com/translate?sl=en&tl=ja&u=<元URLをURLエンコード>`)に変換する。`url`が空文字なら空文字を返す |
 | `paginateCandidates(candidates, page, pageSize = 3)` | 候補配列を`pageSize`件ずつに分割し、`{ items, hasMore }`を返す。`hasMore`は次ページが存在するかどうか(「他の候補」ボタンの有効/無効に使う) |
 | `buildExternalKeywords(input)`(無効化中) | 旧・楽天レシピAPI用。カテゴリ名マッチ用の日本語キーワード配列を組み立てる。`server/moodSearch/rakuten.ts`と対で残置(現在どこからも呼ばれない) |
+
+#### 候補タイトルの日本語翻訳(`server/moodSearch/translate.ts`)
+
+| 関数 | 内容 |
+|---|---|
+| `translateToJapanese(text)` | [MyMemory Translation API](https://mymemory.translated.net/)の`GET /get?q=<text>&langpair=en&#124;ja`を呼び出し、英語の`text`を日本語に機械翻訳して返す。`text`が空文字ならAPIを呼ばず空文字を返す。APIエラー・タイムアウト(5秒)・訳文が空の場合は元の`text`をそのまま返す(呼び出し元を落とさないフォールバック) |
 
 #### サーバー側の処理(`app/api/mood-search/route.ts`)
 
 1. 認証確認(未ログインは401)
-2. `wantsPreviousRecipes`が`true`の場合、ログインユーザーの`recipes`(`id`, `title`, `calorie`)を`posted_at`降順で取得し、`filterByCalorieLimit`で絞り込む。これを最優先候補として候補配列の先頭に積む
-3. `buildSpoonacularQuery(input)`の`cuisines`または`query`が空でない場合、`server/moodSearch/spoonacular.ts`経由でSpoonacularの`GET /recipes/complexSearch`(`cuisine`・`query`・`addRecipeInformation=true`・`number=5`)を呼び出し、正規化した候補(`id`, `title`, `url`。`url`は`sourceUrl`優先、無ければ`spoonacularSourceUrl`)を候補配列の末尾に積む。どちらも空の場合は外部APIを呼ばない
+2. `wantsPreviousRecipes`が`true`の場合、ログインユーザーの`recipes`(`id`, `title`, `calorie`)を`posted_at`降順で取得し、`filterByCalorieLimit`で絞り込む。これを最優先候補として候補配列の先頭に積む(自分のレシピのタイトルは元々日本語のため翻訳しない)
+3. `buildSpoonacularQuery(input)`の`cuisines`または`includeIngredients`が空でない場合、`server/moodSearch/spoonacular.ts`経由でSpoonacularの`GET /recipes/complexSearch`(`cuisine`・`includeIngredients`・`addRecipeInformation=true`・`number=5`)を呼び出す。結果の各候補について`translateToJapanese`でタイトルを日本語化し、`buildGoogleTranslateProxyUrl`で遷移先URL(`sourceUrl`優先、無ければ`spoonacularSourceUrl`)を翻訳プロキシ経由に変換したうえで、正規化した候補(`id`, `title`, `url`)を候補配列の末尾に積む。どちらも空の場合は外部APIを呼ばない
 4. 候補配列全体(ページングはクライアント側)をレスポンスとして返す
 
 #### レスポンス(200)
@@ -289,7 +298,7 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 {
   "candidates": [
     { "source": "own", "id": "<recipe-uuid>", "title": "<タイトル>", "url": "/recipes/<recipe-uuid>" },
-    { "source": "external", "id": "<spoonacular-recipe-id>", "title": "<タイトル>", "url": "<レシピ元サイトまたはSpoonacularの詳細URL>" }
+    { "source": "external", "id": "<spoonacular-recipe-id>", "title": "<日本語訳したタイトル>", "url": "<レシピ元サイトまたはSpoonacularの詳細URLをGoogle翻訳プロキシ経由にしたURL>" }
   ]
 }
 ```
@@ -302,12 +311,13 @@ DB・ネットワークに依存しない純粋関数。年跨ぎ・閏年を含
 |---|---|---|
 | 未ログイン | 401 | ログイン画面へリダイレクト(middlewareで到達しないため通常発生しない) |
 | Spoonacular APIがタイムアウト(5秒)・エラーを返す | 200(外部候補のみ空で返す。`wantsPreviousRecipes`の候補があれば表示される) | 外部候補が無い旨は表示せず、取得できた候補のみ表示 |
+| MyMemory Translation APIがタイムアウト(5秒)・エラーを返す、または訳文が空 | 200(該当候補のタイトルは英語の原文のまま) | タイトルが英語のまま表示される(処理は失敗させない) |
 | リクエストボディが不正 | 400 | 「検索条件が正しくありません」 |
 
 ### 候補タイトルクリック時の遷移
 
 - `source: "own"` → `url`(`/recipes/:id`、S-002)へ遷移
-- `source: "external"` → `url`(Spoonacularのレシピ元サイトまたは詳細ページ)へ新しいタブで遷移
+- `source: "external"` → `url`(Spoonacularのレシピ元サイトまたは詳細ページを、Google翻訳のページ翻訳プロキシ経由にしたURL)へ新しいタブで遷移。開いたページは日本語に自動翻訳された状態で表示される(機械翻訳のため精度は完全ではない)
 
 ### チェック組み合わせ×結果件数のデシジョンテーブル
 

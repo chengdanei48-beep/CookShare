@@ -60,6 +60,17 @@ export function buildSpoonacularQuery(
   return { cuisines, includeIngredients };
 }
 
+const GOOGLE_TRANSLATE_PROXY_BASE = "https://translate.google.com/translate?sl=en&tl=ja&u=";
+
+// 外部候補(Spoonacular)のクリック先URLを、Google翻訳のページ翻訳プロキシ経由に変換する。
+// 元サイトの内容をCookShare側に取り込まず、外部サイトをそのまま日本語表示で開くための変換のみ行う。
+export function buildGoogleTranslateProxyUrl(url: string): string {
+  if (!url) {
+    return "";
+  }
+  return `${GOOGLE_TRANSLATE_PROXY_BASE}${encodeURIComponent(url)}`;
+}
+
 export function buildExternalKeywords(input: MoodSearchInput): string[] {
   const keywords: string[] = [];
   if (input.cuisine) {

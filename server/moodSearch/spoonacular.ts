@@ -1,3 +1,6 @@
+import { buildGoogleTranslateProxyUrl } from "@/lib/moodSearch";
+import { translateToJapanese } from "./translate";
+
 export type ExternalCandidate = { source: "external"; id: string; title: string; url: string };
 
 type SpoonacularRecipe = {
@@ -46,12 +49,14 @@ export async function fetchExternalCandidates(
       return [];
     }
     const data = (await response.json()) as SpoonacularComplexSearchResponse;
-    return (data.results ?? []).map((recipe) => ({
-      source: "external" as const,
-      id: String(recipe.id),
-      title: recipe.title,
-      url: recipe.sourceUrl ?? recipe.spoonacularSourceUrl ?? "",
-    }));
+    return await Promise.all(
+      (data.results ?? []).map(async (recipe) => ({
+        source: "external" as const,
+        id: String(recipe.id),
+        title: await translateToJapanese(recipe.title),
+        url: buildGoogleTranslateProxyUrl(recipe.sourceUrl ?? recipe.spoonacularSourceUrl ?? ""),
+      })),
+    );
   } catch {
     return [];
   } finally {

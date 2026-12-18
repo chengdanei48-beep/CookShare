@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+
+vi.mock("./translate", () => ({
+  translateToJapanese: vi.fn(async (text: string) => `[ja]${text}`),
+}));
+
 import { fetchExternalCandidates } from "./spoonacular";
 
 afterEach(() => {
@@ -26,12 +31,12 @@ describe("fetchExternalCandidates", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("complexSearchのレスポンスを正規化して返す", async () => {
+  it("complexSearchのレスポンスを正規化し、タイトルを日本語訳・URLを翻訳プロキシ経由に変換して返す", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           results: [
-            { id: 100, title: "肉じゃが風Teriyaki", sourceUrl: "https://example.com/100" },
+            { id: 100, title: "Niku Jaga Teriyaki", sourceUrl: "https://example.com/100" },
             { id: 101, title: "Vegetable Stir Fry", spoonacularSourceUrl: "https://spoonacular.com/101" },
           ],
         }),
@@ -43,8 +48,20 @@ describe("fetchExternalCandidates", () => {
     const result = await fetchExternalCandidates(["Japanese"], ["meat"], "dummy-api-key");
 
     expect(result).toEqual([
-      { source: "external", id: "100", title: "肉じゃが風Teriyaki", url: "https://example.com/100" },
-      { source: "external", id: "101", title: "Vegetable Stir Fry", url: "https://spoonacular.com/101" },
+      {
+        source: "external",
+        id: "100",
+        title: "[ja]Niku Jaga Teriyaki",
+        url: "https://translate.google.com/translate?sl=en&tl=ja&u=" + encodeURIComponent("https://example.com/100"),
+      },
+      {
+        source: "external",
+        id: "101",
+        title: "[ja]Vegetable Stir Fry",
+        url:
+          "https://translate.google.com/translate?sl=en&tl=ja&u=" +
+          encodeURIComponent("https://spoonacular.com/101"),
+      },
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const calledUrl = new URL(fetchMock.mock.calls[0][0] as string);

@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { filterByCalorieLimit, buildExternalKeywords, buildSpoonacularQuery, paginateCandidates } from "./moodSearch";
+import {
+  filterByCalorieLimit,
+  buildExternalKeywords,
+  buildSpoonacularQuery,
+  buildGoogleTranslateProxyUrl,
+  paginateCandidates,
+} from "./moodSearch";
 import type { MoodSearchInput } from "./moodSearch";
 
 const baseInput: MoodSearchInput = {
@@ -145,6 +151,26 @@ describe("buildSpoonacularQuery", () => {
     expect(
       buildSpoonacularQuery({ ...baseInput, wantsPreviousRecipes: true, calorieLimit: 1000 }),
     ).toEqual({ cuisines: [], includeIngredients: [] });
+  });
+});
+
+describe("buildGoogleTranslateProxyUrl", () => {
+  it("URLをGoogle翻訳のページ翻訳プロキシ経由のURLに変換する", () => {
+    expect(buildGoogleTranslateProxyUrl("https://example.com/recipe/123")).toBe(
+      "https://translate.google.com/translate?sl=en&tl=ja&u=" +
+        encodeURIComponent("https://example.com/recipe/123"),
+    );
+  });
+
+  it("クエリパラメータを含むURLも正しくエンコードする", () => {
+    const original = "https://example.com/recipe?id=1&ref=a b";
+    expect(buildGoogleTranslateProxyUrl(original)).toBe(
+      "https://translate.google.com/translate?sl=en&tl=ja&u=" + encodeURIComponent(original),
+    );
+  });
+
+  it("空文字の場合は空文字を返す(ラップしない)", () => {
+    expect(buildGoogleTranslateProxyUrl("")).toBe("");
   });
 });
 
