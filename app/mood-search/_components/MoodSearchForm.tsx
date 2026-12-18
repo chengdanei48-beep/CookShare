@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Cuisine, MainIngredient, MoodSearchInput } from "@/lib/moodSearch";
 import { paginateCandidates } from "@/lib/moodSearch";
 
@@ -190,6 +191,18 @@ export default function MoodSearchForm() {
                       >
                         {candidate.title}
                       </a>
+                    )}
+                    {candidate.source === "own" ? (
+                      <Link href={`/recipes/${candidate.id}/edit`} className="btn secondary small">
+                        決定(今日の投稿にする)
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/recipes/new?title=${encodeURIComponent(candidate.title)}&source=external`}
+                        className="btn secondary small"
+                      >
+                        決定(この内容で投稿する)
+                      </Link>
                     )}
                   </li>
                 ))}
