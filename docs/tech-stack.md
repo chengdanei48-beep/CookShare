@@ -8,14 +8,17 @@
 
 ## 選定技術とバージョン
 
-| 項目 | 技術 | バージョン(2026-12-09時点) | 選定理由 |
+バージョン欄は2026-12-09時点の選定時バージョン、括弧内は2026-12-18時点で`package.json`に実際にインストールされている固定バージョン。
+
+| 項目 | 技術 | バージョン | 選定理由 |
 |---|---|---|---|
-| フロントエンド | [Next.js](https://nextjs.org/) | 16.4系(最新パッチは `npm view next version` で確認) | 学習リソースが豊富。Vercelとの統合が強く無料でホスティングまで完結 |
-| UIライブラリ | [React](https://react.dev/) / React DOM | 19.3系(Next.js 16.4にバンドル) | Next.js 16系の必須要件 |
-| 言語 | [TypeScript](https://www.typescriptlang.org/) | 5.x(5.1.0以上、Next.js 16の必須要件) | 型チェックによりテスト前にバグを検出できる |
-| 実行環境 | [Node.js](https://nodejs.org/) | 22 LTS以上 | Next.js単体の要件は20.9+だが、Supabase JSクライアントがNode 20非対応になったため22以上に統一(下記「整合性チェック」参照) |
+| フロントエンド | [Next.js](https://nextjs.org/) | 16.4系で選定(実装時点の固定版: 16.5.1) | 学習リソースが豊富。Vercelとの統合が強く無料でホスティングまで完結 |
+| UIライブラリ | [React](https://react.dev/) / React DOM | 19.3系(Next.js 16.5にバンドル、固定版: 19.3.1) | Next.js 16系の必須要件 |
+| 言語 | [TypeScript](https://www.typescriptlang.org/) | 5.x(5.1.0以上、Next.js 16の必須要件。固定版: 5.9.3) | 型チェックによりテスト前にバグを検出できる |
+| 実行環境 | [Node.js](https://nodejs.org/) | 22 LTS以上(`package.json`の`engines.node`で強制。開発機の実バージョン: v24.21.0) | Next.js単体の要件は20.9+だが、Supabase JSクライアントがNode 20非対応になったため22以上に統一(下記「整合性チェック」参照) |
 | バックエンド | Next.js API Routes + [Supabase](https://supabase.com/) | - | 自前サーバー管理が不要(サーバーレス)。Supabaseが認証・DB・画像ストレージをまとめて無料提供 |
-| DBクライアント | [@supabase/supabase-js](https://github.com/supabase/supabase-js) | 2.120系 | Supabaseへの標準クライアント |
+| DBクライアント | [@supabase/supabase-js](https://github.com/supabase/supabase-js) | 2.120系(固定版: 2.120.0) | Supabaseへの標準クライアント |
+| SSR用Supabaseクライアント | [@supabase/ssr](https://github.com/supabase/ssr) | 0.12系(固定版: 0.12.7) | Next.js App Router(Server Components/Server Actions/Route Handler)でCookieベースのセッションを扱うための公式ラッパー。`proxy.ts`・`lib/supabase/`・`server/supabase.ts`で使用 |
 | DB | Supabase(PostgreSQL) | - | [ER図](database.md)の関係構造に合致するリレーショナルDB。無料枠あり |
 | 認証 | Supabase Auth | - | メール/パスワード認証を標準機能で提供し、パスワードのハッシュ化も標準対応 |
 | 画像ストレージ | Supabase Storage | - | 無料枠1GB、5MB以下のアップロード制限(要件定義書8章)も設定可能 |
@@ -23,8 +26,9 @@
 | 外部API | [Spoonacular API](https://spoonacular.com/food-api) | - | アカウント登録のみで無料プラン(Hobby、150ポイント/日)が利用可能。[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**当初は[楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス)を選定していたが、2026年12月時点でアプリID発行ページが長期間503エラーで利用できず`RAKUTEN_APP_ID`を取得できなかったため、2026-12-18にSpoonacular APIへ切り替えた。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま残置し、将来`RAKUTEN_APP_ID`が取得できた場合の二重化に備える**。Spoonacularの`complexSearch`は`cuisine`(料理のジャンル)と自由文検索`query`をAND条件で絞り込むため、組み合わせるとほぼ0件になることを実機確認した。そのため「肉/魚」は`includeIngredients`(材料名絞り込み、`cuisine`と組み合わせても機能する)で実装している |
 | 翻訳(候補タイトル) | [MyMemory Translation API](https://mymemory.translated.net/) | - | Spoonacularのデータは英語のため、候補タイトルを日本語に機械翻訳して表示するために利用。無料・サインアップ不要(任意でメールアドレスを設定すると無料枠の上限が上がる)。機械翻訳のため訳文の精度は完全ではない |
 | 翻訳(外部サイト遷移) | Google翻訳のページ翻訳プロキシ(`translate.google.com/translate?sl=en&tl=ja&u=...`) | - | 候補クリック時、外部サイトの内容をCookShare側に取り込まず、元サイトをそのまま日本語表示で開くためにURLを変換する。追加のアカウント登録・APIキー不要 |
-| 単体テスト | [Vitest](https://vitest.dev/) + [React Testing Library](https://testing-library.com/) | 最新 | Next.js公式ドキュメントが新規App Routerプロジェクト向けに推奨。Jestより高速でServer Componentsとの相性も良い(下記「整合性チェック」参照) |
-| E2Eテスト | [Playwright](https://playwright.dev/) | 1.65系(最新1.65.2) | 無料・OSS。ブラウザ操作を伴うE2Eテストが可能 |
+| 単体テスト | [Vitest](https://vitest.dev/) + [React Testing Library](https://testing-library.com/) | Vitest 5系(固定版: 5.1.2)、@testing-library/react 16系(固定版: 16.3.3)、@testing-library/jest-dom 8系(固定版: 8.0.0) | Next.js公式ドキュメントが新規App Routerプロジェクト向けに推奨。Jestより高速でServer Componentsとの相性も良い(下記「整合性チェック」参照) |
+| E2Eテスト | [Playwright](https://playwright.dev/) | 1.65系(固定版: 1.65.2) | 無料・OSS。ブラウザ操作を伴うE2Eテストが可能 |
+| Lint | [ESLint](https://eslint.org/) + `eslint-config-next` | ESLint 10系(固定版: 10.16.0)、`eslint-config-next` 16.5.1(Next.jsのバージョンに追従) | Next.js公式のLint構成。CIの`lint-typecheck-build-test`ジョブで必須チェックとして実行 |
 
 ## 整合性チェックの結論
 
@@ -52,7 +56,7 @@ Phase 3以降、Server Actions・Supabase操作が増えることを見据え、
 
 - Spoonacular APIの無料プラン枠(150ポイント/日)を超過しないか、運用開始後に実際のリクエスト数で確認する
 - 楽天ウェブサービスが復旧した場合、楽天レシピAPIとの二重化(どちらか設定されている方を使う)を別途検討する
-- 各ライブラリのバージョンはプロジェクト開始時に `npm view <package> version` で最新を再取得する
+- 上表の固定バージョンは2026-12-18時点のもの。依存関係を更新する際は `npm view <package> version` で最新を確認し、本表も合わせて更新する
 
 ## 関連ドキュメント
 
