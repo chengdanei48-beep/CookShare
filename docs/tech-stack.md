@@ -8,7 +8,7 @@
 
 ## 選定技術とバージョン
 
-バージョン欄は2026-12-09時点の選定時バージョン、括弧内は2026-12-18時点で`package.json`に実際にインストールされている固定バージョン。
+バージョン欄は2026-12-09時点の選定時バージョン、括弧内は2026-12-18時点の実際の固定バージョン(npmパッケージは`package.json`、Supabase側のPostgres/PostgREST/Authはダッシュボードの「Infrastructure」で確認)。
 
 | 項目 | 技術 | バージョン | 選定理由 |
 |---|---|---|---|
@@ -19,8 +19,9 @@
 | バックエンド | Next.js API Routes + [Supabase](https://supabase.com/) | - | 自前サーバー管理が不要(サーバーレス)。Supabaseが認証・DB・画像ストレージをまとめて無料提供 |
 | DBクライアント | [@supabase/supabase-js](https://github.com/supabase/supabase-js) | 2.120系(固定版: 2.120.0) | Supabaseへの標準クライアント |
 | SSR用Supabaseクライアント | [@supabase/ssr](https://github.com/supabase/ssr) | 0.12系(固定版: 0.12.7) | Next.js App Router(Server Components/Server Actions/Route Handler)でCookieベースのセッションを扱うための公式ラッパー。`proxy.ts`・`lib/supabase/`・`server/supabase.ts`で使用 |
-| DB | Supabase(PostgreSQL) | - | [ER図](database.md)の関係構造に合致するリレーショナルDB。無料枠あり |
-| 認証 | Supabase Auth | - | メール/パスワード認証を標準機能で提供し、パスワードのハッシュ化も標準対応 |
+| DB | Supabase(PostgreSQL) | Postgres 17.12.0.002(Supabaseダッシュボードで確認、2026-12-18時点) | [ER図](database.md)の関係構造に合致するリレーショナルDB。無料枠あり |
+| REST API | PostgREST(Supabaseが内部で使用) | 17.1(Supabaseダッシュボードで確認、2026-12-18時点) | テーブルへのREST APIを自動生成。`@supabase/supabase-js`・`@supabase/ssr`経由で利用するため直接操作はしない |
+| 認証 | Supabase Auth(GoTrue) | 2.200.0(Supabaseダッシュボードで確認、2026-12-18時点) | メール/パスワード認証を標準機能で提供し、パスワードのハッシュ化も標準対応 |
 | 画像ストレージ | Supabase Storage | - | 無料枠1GB、5MB以下のアップロード制限(要件定義書8章)も設定可能 |
 | ホスティング | [Vercel](https://vercel.com/)(フロントエンド/APIルート) + Supabase(DB/Auth/Storage) | - | いずれも無料プランで24時間稼働(要件定義書8章)を満たせる |
 | 外部API | [Spoonacular API](https://spoonacular.com/food-api) | - | アカウント登録のみで無料プラン(Hobby、150ポイント/日)が利用可能。[F-009](features.md#f-009-気分診断型レシピ検索should)の気分診断検索に利用。**当初は[楽天レシピAPI](https://webservice.rakuten.co.jp/documentation/recipe-category-list)(楽天ウェブサービス)を選定していたが、2026年12月時点でアプリID発行ページが長期間503エラーで利用できず`RAKUTEN_APP_ID`を取得できなかったため、2026-12-18にSpoonacular APIへ切り替えた。楽天連携コード(`server/moodSearch/rakuten.ts`)は削除せず無効化のまま残置し、将来`RAKUTEN_APP_ID`が取得できた場合の二重化に備える**。Spoonacularの`complexSearch`は`cuisine`(料理のジャンル)と自由文検索`query`をAND条件で絞り込むため、組み合わせるとほぼ0件になることを実機確認した。そのため「肉/魚」は`includeIngredients`(材料名絞り込み、`cuisine`と組み合わせても機能する)で実装している |
