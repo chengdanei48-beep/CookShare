@@ -59,11 +59,14 @@ CookShare/
 │  ├─ database.md          … データベース設計(ER図・テーブル定義)
 │  ├─ tech-stack.md        … 技術スタック(バージョン・選定理由・整合性チェック結果)
 │  ├─ roadmap.md           … 本実装のフェーズ計画
-│  └─ api.md               … APIエンドポイント一覧・契約
+│  ├─ api.md               … APIエンドポイント一覧・契約
+│  └─ performance.md       … Phase 9の性能確認・応答時間計測結果
 ├─ mockup/                 … 画面確認用の静的プロトタイプ(HTML/CSS/JSのみ、DB不使用、仕様の正ではない)
 ├─ app/                    … Next.jsアプリ本体(App Router)
-├─ lib/supabase/            … Supabaseクライアント(ブラウザ用/サーバー用)
+├─ lib/                    … 共通ロジック(カレンダー計算・レシピ検索・バリデーション等)、lib/supabase/はブラウザ用クライアントのみ
+├─ server/                 … サーバー側処理本体(auth/comments/favorites/likes/profiles/recipes/recipeViews、Supabaseサーバークライアント)
 ├─ server/moodSearch/       … 気分診断検索の外部API連携(Spoonacular・翻訳)、自分のレシピ取得
+├─ proxy.ts                … Next.js 16のミドルウェア相当(認証チェック等)
 ├─ supabase/migrations/     … DBスキーマ・RLSのマイグレーションSQL
 ├─ tests/                   … Playwright E2Eテスト
 ├─ .github/workflows/       … CI(lint/typecheck/build/単体テスト/E2Eテスト)
@@ -82,6 +85,7 @@ CookShare/
 | [docs/tech-stack.md](docs/tech-stack.md) | 技術スタックのバージョン・選定理由・組み合わせの整合性チェック結果 |
 | [docs/roadmap.md](docs/roadmap.md) | 本実装のフェーズ計画・テスト方針・API仕様書作成タイミング・性能テスト・CI方針 |
 | [docs/api.md](docs/api.md) | APIエンドポイント一覧・契約(骨子、各フェーズで詳細を追記) |
+| [docs/performance.md](docs/performance.md) | Phase 9で実施した性能確認・レシピ詳細ページ並列化・気分診断検索(Spoonacular API)の実応答時間計測結果 |
 | [CLAUDE.md](CLAUDE.md) | 開発フロー・ポート規約などの開発ルール |
 
 ## 画面
@@ -91,7 +95,7 @@ CookShare/
 | S-002 | レシピ詳細 | 材料・手順・画像・カロリー(常時表示)・評価・コメントを表示。本人のみ編集可、他ユーザーのレシピにはいいねを表示 |
 | S-003 | レシピ投稿 | 新規投稿・編集・削除 |
 | S-004 | マイページ | ログイン後の最初の画面。カレンダー(投稿日にマーク、閲覧済みで色変化)・レシピ検索・登録済み他ユーザー一覧・お気に入りへのリンク |
-| S-005 | 気分診断検索 | チェック式質問(ダイエット選択時はカロリー上限値も入力可)→候補3件のタイトル表示→「他の候補」で次の3件→クリックで詳細 |
+| S-005 | 気分診断検索 | チェック式質問(ダイエット選択時はカロリー上限値も入力可)→候補3件のタイトル表示→「他の候補」で次の3件→クリックで詳細。候補ごとの「決定」ボタンで、自分の過去レシピは編集画面へ、外部APIの候補はタイトル入力済みの投稿フォームへ遷移し、今日の投稿として扱える |
 | S-006 | 他ユーザーのレシピカレンダー | 閲覧専用カレンダー。いいね可、編集・写真投稿は不可 |
 
 画面遷移図は [docs/screens.md](docs/screens.md) を参照してください。
