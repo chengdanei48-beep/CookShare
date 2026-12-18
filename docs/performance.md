@@ -37,6 +37,21 @@ npx autocannon -c 10 -d 10 -m POST -H "Content-Type: application/json" -b '{}' h
 
 `/api/recipes`等の他の「エンドポイント」はServer Actionsとして実装されており([API仕様書](api.md)参照)、HTTPエンドポイントとして直接autocannonで叩けないため、ページ単位のLighthouseトレースで代替確認した。
 
+## 気分診断検索(`/api/mood-search`)の実応答時間(Spoonacular API呼び出しあり)
+
+`SPOONACULAR_API_KEY`設定後、ログイン済み状態でブラウザから`fetch("/api/mood-search", ...)`を直接実行し、`performance.now()`で計測(本番相当ビルド、ローカル)。
+
+| cuisine | mainIngredient | 応答時間 | 候補件数 | 備考 |
+|---|---|---|---|---|
+| 指定なし | 指定なし | 399ms | 0件 | Spoonacular呼び出しなし(早期リターン) |
+| 中華 | 肉 | 1,622ms | 5件 | cuisine1件 |
+| 和食 | 魚 | 2,444ms | 5件 | cuisine1件 |
+| 洋食 | 魚 | 2,517ms | 5件 | cuisine5件(European/American/Thai/Vietnamese/Korean) |
+| 洋食 | 肉 | 4,131ms / 4,480ms(2回計測) | 5件 | cuisine5件。候補タイトルの日本語翻訳(MyMemory、5件並列)を含む |
+
+- 「洋食」はcuisineを5件(Asian系含む)指定する仕様([要件定義書](requirements.md)参照)のため、Spoonacular側の検索対象が広く、他のcuisineより応答時間が長くなる傾向がある。
+- `server/moodSearch/spoonacular.ts`のSpoonacular呼び出し自体のタイムアウトは5秒(`AbortController`)だが、その後に行う候補タイトルの日本語翻訳(`translateToJapanese`、MyMemory API呼び出し、各5秒タイムアウトの`Promise.all`)が直列的に加算されるため、合計の応答時間は最大で10秒近くまで伸びる可能性がある。今回の計測(最大4.48秒)では明らかな遅延は見られなかったが、Spoonacular・MyMemoryのどちらかが遅い場合に合計時間が長くなる構造的な余地があることが分かった。現時点ではユーザー影響は確認されていないため修正は行わないが、体感の遅さが報告された場合はSpoonacular呼び出しと翻訳の合計タイムアウトを短く見直すことを検討する。
+
 ## インデックス確認
 
 `supabase/migrations/20261210120000_init_schema.sql`に、絞り込みで多用する列へのインデックスが存在することを確認済み。
@@ -47,5 +62,4 @@ npx autocannon -c 10 -d 10 -m POST -H "Content-Type: application/json" -b '{}' h
 
 ## 未実施・追って行う項目
 
-- 気分診断検索(F-009)のSpoonacular API連携部分の応答時間計測: `SPOONACULAR_API_KEY`設定後、実運用データで計測する(2026-12-18、楽天レシピAPIから切替)
 - Lighthouse CIのCIパイプラインへの組み込み: 認証が必要なページの自動監査にはテスト用ログインフローの用意が必要なため、今回は手動計測に留めた。継続的な計測が必要になった時点で別途Issue化する
