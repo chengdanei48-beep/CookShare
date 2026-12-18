@@ -17,10 +17,10 @@ const RESULT_COUNT = 5;
 
 export async function fetchExternalCandidates(
   cuisines: string[],
-  query: string,
+  includeIngredients: string[],
   apiKey: string,
 ): Promise<ExternalCandidate[]> {
-  if (!apiKey || (cuisines.length === 0 && query.length === 0)) {
+  if (!apiKey || (cuisines.length === 0 && includeIngredients.length === 0)) {
     return [];
   }
 
@@ -32,8 +32,8 @@ export async function fetchExternalCandidates(
   if (cuisines.length > 0) {
     params.set("cuisine", cuisines.join(","));
   }
-  if (query.length > 0) {
-    params.set("query", query);
+  if (includeIngredients.length > 0) {
+    params.set("includeIngredients", includeIngredients.join(","));
   }
 
   const controller = new AbortController();

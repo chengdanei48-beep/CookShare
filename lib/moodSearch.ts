@@ -45,24 +45,19 @@ const MAIN_INGREDIENT_QUERY_WORDS: Record<MainIngredient, string> = {
   fish: "fish",
 };
 
-export function buildSpoonacularQuery(input: MoodSearchInput): { cuisines: string[]; query: string } {
+// SpoonacularのcomplexSearchは`cuisine`と自由文検索`query`をAND条件で絞り込むため、
+// 組み合わせるとほぼ0件になる(実機確認済み)。`includeIngredients`(材料名絞り込み)は
+// `cuisine`と組み合わせても機能するため、mainIngredientはこちらに積む。
+// こってり系・モリモリ食べたい・食欲が出ないはSpoonacularに対応する構造化パラメータが無く、
+// `query`化すると`cuisine`との組み合わせで候補が消えるため、外部API検索条件には含めない
+// (「前回登録した料理」の絞り込み(filterByCalorieLimit)には影響しない)。
+export function buildSpoonacularQuery(
+  input: MoodSearchInput,
+): { cuisines: string[]; includeIngredients: string[] } {
   const cuisines = input.cuisine ? CUISINE_SPOONACULAR[input.cuisine] : [];
+  const includeIngredients = input.mainIngredient ? [MAIN_INGREDIENT_QUERY_WORDS[input.mainIngredient]] : [];
 
-  const queryWords: string[] = [];
-  if (input.mainIngredient) {
-    queryWords.push(MAIN_INGREDIENT_QUERY_WORDS[input.mainIngredient]);
-  }
-  if (input.wantsRich) {
-    queryWords.push("rich");
-  }
-  if (input.wantsHearty) {
-    queryWords.push("hearty");
-  }
-  if (input.hasNoAppetite) {
-    queryWords.push("light");
-  }
-
-  return { cuisines, query: queryWords.join(" ") };
+  return { cuisines, includeIngredients };
 }
 
 export function buildExternalKeywords(input: MoodSearchInput): string[] {

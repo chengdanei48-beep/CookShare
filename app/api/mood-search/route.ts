@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     ? await fetchOwnCandidates(userId, body.calorieLimit)
     : [];
 
-  const { cuisines, query } = buildSpoonacularQuery(body);
+  const { cuisines, includeIngredients } = buildSpoonacularQuery(body);
   const externalCandidates =
-    cuisines.length > 0 || query.length > 0
-      ? await fetchExternalCandidates(cuisines, query, process.env.SPOONACULAR_API_KEY ?? "")
+    cuisines.length > 0 || includeIngredients.length > 0
+      ? await fetchExternalCandidates(cuisines, includeIngredients, process.env.SPOONACULAR_API_KEY ?? "")
       : [];
 
   return NextResponse.json({ candidates: [...ownCandidates, ...externalCandidates] });
