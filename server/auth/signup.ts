@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase";
-import { validateEmail, validatePassword } from "@/lib/validation/auth";
+import { validateEmail, validateNickname, validatePassword } from "@/lib/validation/auth";
 
 export type AuthActionState = { error: string } | null;
 
@@ -21,6 +21,10 @@ export async function signup(
   const passwordResult = validatePassword(password);
   if (!passwordResult.valid) {
     return { error: passwordResult.error };
+  }
+  const nicknameResult = validateNickname(nickname);
+  if (!nicknameResult.valid) {
+    return { error: nicknameResult.error };
   }
 
   const supabase = await createClient();

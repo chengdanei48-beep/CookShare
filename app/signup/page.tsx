@@ -15,7 +15,7 @@ export default function SignupPage() {
         <form action={formAction}>
           <div>
             <label htmlFor="nickname">ニックネーム(任意)</label>
-            <input id="nickname" name="nickname" type="text" />
+            <input id="nickname" name="nickname" type="text" maxLength={50} />
           </div>
           <div>
             <label htmlFor="email">メールアドレス</label>
