@@ -45,24 +45,30 @@ const MAIN_INGREDIENT_QUERY_WORDS: Record<MainIngredient, string> = {
   fish: "fish",
 };
 
-export function buildSpoonacularQuery(input: MoodSearchInput): { cuisines: string[]; query: string } {
+// SpoonacularのcomplexSearchは`cuisine`と自由文検索`query`をAND条件で絞り込むため、
+// 組み合わせるとほぼ0件になる(実機確認済み)。`includeIngredients`(材料名絞り込み)は
+// `cuisine`と組み合わせても機能するため、mainIngredientはこちらに積む。
+// こってり系・モリモリ食べたい・食欲が出ないはSpoonacularに対応する構造化パラメータが無く、
+// `query`化すると`cuisine`との組み合わせで候補が消えるため、外部API検索条件には含めない
+// (「前回登録した料理」の絞り込み(filterByCalorieLimit)には影響しない)。
+export function buildSpoonacularQuery(
+  input: MoodSearchInput,
+): { cuisines: string[]; includeIngredients: string[] } {
   const cuisines = input.cuisine ? CUISINE_SPOONACULAR[input.cuisine] : [];
+  const includeIngredients = input.mainIngredient ? [MAIN_INGREDIENT_QUERY_WORDS[input.mainIngredient]] : [];
 
-  const queryWords: string[] = [];
-  if (input.mainIngredient) {
-    queryWords.push(MAIN_INGREDIENT_QUERY_WORDS[input.mainIngredient]);
-  }
-  if (input.wantsRich) {
-    queryWords.push("rich");
-  }
-  if (input.wantsHearty) {
-    queryWords.push("hearty");
-  }
-  if (input.hasNoAppetite) {
-    queryWords.push("light");
-  }
+  return { cuisines, includeIngredients };
+}
 
-  return { cuisines, query: queryWords.join(" ") };
+const GOOGLE_TRANSLATE_PROXY_BASE = "https://translate.google.com/translate?sl=en&tl=ja&u=";
+
+// 外部候補(Spoonacular)のクリック先URLを、Google翻訳のページ翻訳プロキシ経由に変換する。
+// 元サイトの内容をCookShare側に取り込まず、外部サイトをそのまま日本語表示で開くための変換のみ行う。
+export function buildGoogleTranslateProxyUrl(url: string): string {
+  if (!url) {
+    return "";
+  }
+  return `${GOOGLE_TRANSLATE_PROXY_BASE}${encodeURIComponent(url)}`;
 }
 
 export function buildExternalKeywords(input: MoodSearchInput): string[] {

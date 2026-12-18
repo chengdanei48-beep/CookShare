@@ -1,3 +1,6 @@
+import { buildGoogleTranslateProxyUrl } from "@/lib/moodSearch";
+import { translateToJapanese } from "./translate";
+
 export type ExternalCandidate = { source: "external"; id: string; title: string; url: string };
 
 type SpoonacularRecipe = {
@@ -17,10 +20,10 @@ const RESULT_COUNT = 5;
 
 export async function fetchExternalCandidates(
   cuisines: string[],
-  query: string,
+  includeIngredients: string[],
   apiKey: string,
 ): Promise<ExternalCandidate[]> {
-  if (!apiKey || (cuisines.length === 0 && query.length === 0)) {
+  if (!apiKey || (cuisines.length === 0 && includeIngredients.length === 0)) {
     return [];
   }
 
@@ -32,8 +35,8 @@ export async function fetchExternalCandidates(
   if (cuisines.length > 0) {
     params.set("cuisine", cuisines.join(","));
   }
-  if (query.length > 0) {
-    params.set("query", query);
+  if (includeIngredients.length > 0) {
+    params.set("includeIngredients", includeIngredients.join(","));
   }
 
   const controller = new AbortController();
@@ -46,12 +49,14 @@ export async function fetchExternalCandidates(
       return [];
     }
     const data = (await response.json()) as SpoonacularComplexSearchResponse;
-    return (data.results ?? []).map((recipe) => ({
-      source: "external" as const,
-      id: String(recipe.id),
-      title: recipe.title,
-      url: recipe.sourceUrl ?? recipe.spoonacularSourceUrl ?? "",
-    }));
+    return await Promise.all(
+      (data.results ?? []).map(async (recipe) => ({
+        source: "external" as const,
+        id: String(recipe.id),
+        title: await translateToJapanese(recipe.title),
+        url: buildGoogleTranslateProxyUrl(recipe.sourceUrl ?? recipe.spoonacularSourceUrl ?? ""),
+      })),
+    );
   } catch {
     return [];
   } finally {
