@@ -1,7 +1,7 @@
 # CookShare データベース設計
 
 - 作成日: 2026-12-09
-- 版: 1.7
+- 版: 1.8
 - 関連: [要件定義書](requirements.md)、[技術スタック](tech-stack.md)(Supabase/PostgreSQL)
 
 [requirements.md](requirements.md) の「7. データ要件」の詳細版。[技術スタック](tech-stack.md)でSupabase Authを採用するため、認証情報はSupabase管理の`auth.users`に委ね、アプリ側の`profiles`テーブルで紐づける構成とする。
@@ -11,6 +11,7 @@
 > **変更(v1.5)**: Phase 3でレシピ画像用のSupabase Storageバケット`recipe-images`とそのポリシーを追加(下記「Storageポリシー方針」)。
 > **変更(v1.6)**: Phase 3のRLS検証で、`service_role`にも`GRANT`権限が漏れていたことが判明し修正(下記の注意参照)。
 > **変更(v1.7、2026-12-18)**: `recipes.posted_at`をS-003の投稿日入力欄から明示的に設定するよう変更(過去日の投稿・編集に対応)。
+> **変更(v1.8、2026-12-18)**: `handle_new_user()`トリガーで、ニックネーム未入力時のフォールバック(メールアドレスの`@`前)および`raw_user_meta_data`由来のニックネームを`profiles.nickname`の上限(50文字)に切り詰めてから保存するよう修正(50文字を超えると新規登録全体が失敗する不具合の修正。`supabase/migrations/20261218130000_fix_nickname_length_overflow.sql`)。あわせてアプリ側の新規登録フォームにも50文字の入力検証を追加。
 
 ## ER図
 

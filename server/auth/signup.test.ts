@@ -38,6 +38,19 @@ describe("signup action", () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
+  it("ニックネームが50文字を超える場合はSupabaseを呼ばずにエラーを返す", async () => {
+    const result = await signup(
+      null,
+      formDataOf({
+        email: "user@example.com",
+        password: "password123",
+        nickname: "a".repeat(51),
+      }),
+    );
+    expect(result).toEqual({ error: "ニックネームは50文字以内で入力してください" });
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
   it("メールアドレス重複時は専用のエラーメッセージを返す", async () => {
     signUp.mockResolvedValue({ error: { message: "User already registered" } });
     const result = await signup(

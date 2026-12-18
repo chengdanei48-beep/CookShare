@@ -1,7 +1,7 @@
 # CookShare API仕様書
 
 - 作成日: 2026-12-10
-- 版: 1.1(レシピ投稿・編集(createRecipe/updateRecipe)に投稿日(validatePostedDate)の入力・検証を追加。過去日の投稿・編集に対応)
+- 版: 1.2(ニックネームの50文字制限検証(validateNickname)を追加。メールアドレス由来のフォールバック含め`profiles.nickname`の上限超過で新規登録が失敗する不具合を修正)
 - 関連: [要件定義書](requirements.md)、[機能要件](features.md)、[画面設計](screens.md)、[データベース設計](database.md)、[実装ロードマップ](roadmap.md)
 
 [実装ロードマップ](roadmap.md)の方針どおり、DBスキーマ確定直後にエンドポイント一覧の骨子を作成し、以降の各フェーズで実装直前に詳細(パラメータ・レスポンス例・エラーケース)を追記する(API-first)。
@@ -46,17 +46,18 @@ Supabase呼び出し前に、`lib/validation/auth.ts`の純粋関数でフォー
 |---|---|---|
 | `validateEmail(email)` | `@`と`.`を含む簡易形式チェック、空文字不可 | 「メールアドレスの形式が正しくありません」 |
 | `validatePassword(password)` | 8文字以上(Supabase Authの最小文字数設定と一致させる) | 「パスワードは8文字以上で入力してください」 |
+| `validateNickname(nickname)` | 50文字以内(任意項目。`profiles.nickname`の`varchar(50)`制約と一致させる) | 「ニックネームは50文字以内で入力してください」 |
 
 ### `supabase.auth.signUp()` (新規登録)
 
 - 呼び出し: `supabase.auth.signUp({ email, password, options: { data: { nickname } } })`
-- `nickname`は新規登録フォームの任意入力項目。未入力時は渡さない(`handle_new_user`トリガーがメールアドレスの`@`前をフォールバックとして使う)
+- `nickname`は新規登録フォームの任意入力項目。未入力時は渡さない(`handle_new_user`トリガーがメールアドレスの`@`前をフォールバックとして使う。いずれも`profiles.nickname`の上限(50文字)に切り詰めて保存する)
 - 成功時: ログイン状態になり、マイページ相当のトップ(`/`)へリダイレクトする
 - エラーケース:
   | ケース | Supabaseエラー | 画面表示 |
   |---|---|---|
   | メールアドレス重複 | `User already registered` (400) | 「このメールアドレスは既に登録されています」 |
-  | クライアント側検証エラー | - | `validateEmail`/`validatePassword`のメッセージをそのまま表示 |
+  | クライアント側検証エラー | - | `validateEmail`/`validatePassword`/`validateNickname`のメッセージをそのまま表示 |
 
 ### `supabase.auth.signInWithPassword()` (ログイン)
 
